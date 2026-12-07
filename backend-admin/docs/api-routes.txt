@@ -1,0 +1,53 @@
+# Danh sách REST API — Coffee Shop QR Order - VietQR - Loyalty & Barista System
+
+## 0. Public Health Check (Dynamic-IP)
+GET    /api/ping                                   Api\Customer\CustomerCatalogController@ping
+
+## 1. Phân hệ Mobile App Khách hàng (/api/customer/*)
+POST   /api/customer/register                      Api\Customer\CustomerAuthController@register
+POST   /api/customer/login                         Api\Customer\CustomerAuthController@login
+POST   /api/customer/logout                        Api\Customer\CustomerAuthController@logout
+GET    /api/customer/profile                       Api\Customer\CustomerAuthController@profile
+PUT    /api/customer/profile                       Api\Customer\CustomerAuthController@updateProfile
+GET    /api/customer/tables/verify-qr              Api\Customer\CustomerCatalogController@verifyQr
+GET    /api/customer/categories                    Api\Customer\CustomerCatalogController@categories
+GET    /api/customer/products                      Api\Customer\CustomerCatalogController@products
+GET    /api/customer/products/{id}                 Api\Customer\CustomerCatalogController@show
+GET    /api/customer/vouchers                      Api\Customer\CustomerLoyaltyController@vouchers
+POST   /api/customer/vouchers/{id}/redeem          Api\Customer\CustomerLoyaltyController@redeem
+GET    /api/customer/my-vouchers                   Api\Customer\CustomerLoyaltyController@myVouchers
+GET    /api/customer/point-transactions            Api\Customer\CustomerLoyaltyController@pointTransactions
+GET    /api/customer/orders                        Api\Customer\CustomerOrderController@index
+POST   /api/customer/orders                        Api\Customer\CustomerOrderController@store
+GET    /api/customer/orders/{id}                   Api\Customer\CustomerOrderController@show
+POST   /api/customer/orders/{id}/confirm-transfer  Api\Customer\CustomerOrderController@confirmTransfer
+POST   /api/customer/orders/{id}/cancel            Api\Customer\CustomerOrderController@cancel
+
+## 2. Phân hệ Nhân viên POS tại quầy (/api/*)
+POST   /api/auth/login                             Api\AuthController@login
+POST   /api/auth/logout                            Api\AuthController@logout
+GET    /api/me                                     Api\MeController@show
+PUT    /api/me                                     Api\MeController@update
+PUT    /api/me/password                            Api\MeController@updatePassword
+GET    /api/categories                             Api\MenuController@categories
+GET    /api/products                               Api\MenuController@products
+GET    /api/tables                                 Api\TableController@index
+GET    /api/orders                                 Api\OrderController@index
+POST   /api/orders                                 Api\OrderController@store
+GET    /api/orders/{id}                            Api\OrderController@show
+POST   /api/orders/{id}/items                      Api\OrderController@addItems
+PATCH  /api/orders/{id}/items/{item_id}            Api\OrderController@updateItem
+DELETE /api/orders/{id}/items/{item_id}            Api\OrderController@removeItem
+PUT    /api/orders/{id}/customer                   Api\OrderController@attachCustomer
+POST   /api/orders/{id}/transfer                   Api\OrderController@transfer
+POST   /api/orders/{id}/cancel                     Api\OrderController@cancel
+POST   /api/orders/{id}/pay                        Api\OrderController@pay
+POST   /api/orders/{id}/refund                     Api\OrderController@refund
+GET    /api/customers                              Api\CustomerController@index
+POST   /api/customers                              Api\CustomerController@store
+PUT    /api/customers/{id}                         Api\CustomerController@update
+GET    /api/reservations                           Api\ReservationController@index
+POST   /api/reservations                           Api\ReservationController@store
+PATCH  /api/reservations/{id}/status               Api\ReservationController@updateStatus
+PUT    /api/reservations/{id}                      Api\ReservationController@updateStatus
+GET    /api/history/today                          Api\HistoryController@today

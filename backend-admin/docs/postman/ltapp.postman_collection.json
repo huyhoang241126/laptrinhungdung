@@ -1,0 +1,315 @@
+{
+  "info": {
+    "name": "Coffee Shop QR Order - VietQR - Loyalty & Barista API (v3)",
+    "description": "Bộ sưu tập REST API đầy đủ cho hệ thống Coffee Shop QR Order (Phân hệ Mobile Khách hàng /api/customer/* và Phân hệ Nhân viên POS /api/*). Chạy Login tương ứng để tự động lưu customerToken hoặc staffToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "customerToken",
+      "value": ""
+    },
+    {
+      "key": "staffToken",
+      "value": ""
+    },
+    {
+      "key": "qrToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Health & Dynamic-IP",
+      "item": [
+        {
+          "name": "Ping Server",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/ping"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Customer Auth & Profile",
+      "item": [
+        {
+          "name": "Customer Login (lưu customerToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('customerToken', res.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0901234567\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": "{{baseUrl}}/api/customer/login"
+          }
+        },
+        {
+          "name": "Customer Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyễn Minh Khách\",\n  \"phone\": \"0988112233\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": "{{baseUrl}}/api/customer/register"
+          }
+        },
+        {
+          "name": "Get Customer Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Customer Catalog & Product Options (Stage A)",
+      "item": [
+        {
+          "name": "Verify Table QR (Bàn 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.qr_token) { pm.collectionVariables.set('qrToken', res.qr_token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/tables/verify-qr?table_number=1"
+          }
+        },
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/categories"
+          }
+        },
+        {
+          "name": "List Products (kèm option_groups)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/products"
+          }
+        },
+        {
+          "name": "Product Detail + Option Groups (GET /api/customer/products/{id})",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/products/2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Customer Orders & VietQR",
+      "item": [
+        {
+          "name": "Create Dine-In Order with Option IDs (VietQR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_type\": \"dine_in\",\n  \"qr_token\": \"{{qrToken}}\",\n  \"payment_method\": \"vietqr\",\n  \"customer_voucher_id\": null,\n  \"items\": [\n    {\n      \"product_id\": 2,\n      \"quantity\": 1,\n      \"option_ids\": [15, 18, 22, 25],\n      \"note\": \"Khuấy đều trước khi dùng\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/customer/orders"
+          }
+        },
+        {
+          "name": "Create Takeaway Order Paid by Cash at Counter (Stage B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_type\": \"takeaway\",\n  \"payment_method\": \"pending_cash\",\n  \"customer_voucher_id\": null,\n  \"items\": [\n    {\n      \"product_id\": 5,\n      \"quantity\": 2,\n      \"note\": \"Đóng túi mang đi\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/customer/orders"
+          }
+        },
+        {
+          "name": "List My Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/orders"
+          }
+        },
+        {
+          "name": "Confirm VietQR Transfer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/orders/1/confirm-transfer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Customer Loyalty & Vouchers",
+      "item": [
+        {
+          "name": "Available Vouchers",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/vouchers"
+          }
+        },
+        {
+          "name": "My Wallet Vouchers",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/my-vouchers"
+          }
+        },
+        {
+          "name": "My Point Transactions Ledger (Stage C)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/customer/point-transactions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Staff POS API",
+      "item": [
+        {
+          "name": "Staff Login (lưu staffToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('staffToken', res.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff1@coffee.test\",\n  \"password\": \"Staff@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Today POS Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{staffToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/history/today"
+          }
+        },
+        {
+          "name": "Refund Paid Order (Staff / Admin Only - Stage B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{staffToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Khách báo hủy đơn hoàn tiền tại quầy\"\n}"
+            },
+            "url": "{{baseUrl}}/api/orders/1/refund"
+          }
+        }
+      ]
+    }
+  ]
+}

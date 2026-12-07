@@ -1,0 +1,13 @@
+<?php
+
+return [
+    // Giá trị quy đổi 1 điểm tích lũy sang tiền mặt (1 điểm = 1.000 VND)
+    'point_value' => (int) env('CAFE_POINT_VALUE', 1000),
+
+    // Số tiền thanh toán thực tế để tích lũy được 1 điểm mới (10.000 VND = 1 điểm)
+    'points_per_amount' => (int) env('CAFE_POINTS_PER_AMOUNT', 10000),
+
+    // Tỷ lệ phần trăm giảm giá tối đa trên tổng tiền hóa đơn khi dùng điểm (tối đa 50%)
+    'max_redeem_percent' => (int) env('CAFE_MAX_REDEEM_PERCENT', 50),
+];
+

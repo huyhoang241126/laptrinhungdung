@@ -1,0 +1,562 @@
+# Kết quả chạy thử API bằng curl trên MySQL thật (database: ltapp)
+# Thời điểm: 2026-11-23 17:24:32 (Asia/Ho_Chi_Minh) | Server: php artisan serve | Mật khẩu admin và token được che.
+
+### 1. Đăng ký
+$ curl -X POST http://127.0.0.1:8000/api/auth/register -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"name":"Curl Test","email":"curltest1795429472@example.com","password":"Test-pass-123","password_confirmation":"Test-pass-123"}'
+HTTP 201
+{
+  "user": {
+    "id": 6,
+    "name": "Curl Test",
+    "email": "curltest1795429472@example.com",
+    "role": "user",
+    "status": "active",
+    "is_locked": false,
+    "created_at": "2026-11-23T10:24:33+00:00",
+    "profile": null
+  },
+  "token": "<TOKEN>"
+}
+
+### 2. Đăng nhập
+$ curl -X POST http://127.0.0.1:8000/api/auth/login -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"email":"curltest1795429472@example.com","password":"Test-pass-123"}'
+HTTP 200
+{
+  "user": {
+    "id": 6,
+    "name": "Curl Test",
+    "email": "curltest1795429472@example.com",
+    "role": "user",
+    "status": "active",
+    "is_locked": false,
+    "created_at": "2026-11-23T10:24:33+00:00",
+    "profile": null
+  },
+  "token": "<TOKEN>"
+}
+
+### 3. Đăng nhập sai mật khẩu (422)
+$ curl -X POST http://127.0.0.1:8000/api/auth/login -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"email":"curltest1795429472@example.com","password":"sai"}'
+HTTP 422
+{
+  "message": "Email hoặc mật khẩu không chính xác.",
+  "errors": {
+    "email": [
+      "Email hoặc mật khẩu không chính xác."
+    ]
+  }
+}
+
+### 4. GET /api/me (chưa có hồ sơ)
+$ curl -X GET http://127.0.0.1:8000/api/me -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 200
+{
+  "data": {
+    "id": 6,
+    "name": "Curl Test",
+    "email": "curltest1795429472@example.com",
+    "role": "user",
+    "status": "active",
+    "is_locked": false,
+    "created_at": "2026-11-23T10:24:33+00:00",
+    "profile": null
+  }
+}
+
+### 5. GET /api/metrics khi chưa có hồ sơ (422)
+$ curl -X GET http://127.0.0.1:8000/api/metrics -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 422
+{
+  "message": "Chưa có đủ hồ sơ để tính chỉ số. Hãy cập nhật hồ sơ qua PUT /api/me.",
+  "missing_fields": [
+    "height",
+    "weight",
+    "age",
+    "gender"
+  ]
+}
+
+### 6. PUT /api/me thiếu gender (422)
+$ curl -X PUT http://127.0.0.1:8000/api/me -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' -d '{"height":170,"weight":60,"age":25}'
+HTTP 422
+{
+  "message": "Hồ sơ cần có giới tính (gender: male hoặc female) để tính BMR và calo mục tiêu.",
+  "missing_fields": [
+    "gender"
+  ]
+}
+
+### 7. PUT /api/me đầy đủ
+$ curl -X PUT http://127.0.0.1:8000/api/me -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' -d '{"height":170,"weight":60,"age":25,"gender":"male","activity_level":"moderate","goal":"lose","waist":72}'
+HTTP 200
+{
+  "data": {
+    "id": 6,
+    "name": "Curl Test",
+    "email": "curltest1795429472@example.com",
+    "role": "user",
+    "status": "active",
+    "is_locked": false,
+    "created_at": "2026-11-23T10:24:33+00:00",
+    "profile": {
+      "id": 6,
+      "height": 170,
+      "weight": 60,
+      "age": 25,
+      "gender": "male",
+      "activity_level": "moderate",
+      "goal": "lose",
+      "waist": 72,
+      "bmi": 20.8,
+      "bmr": 1542.5,
+      "tdee": 2390.9,
+      "target_calories": 1890.9
+    }
+  }
+}
+
+### 8. GET /api/metrics
+$ curl -X GET http://127.0.0.1:8000/api/metrics -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 200
+{
+  "data": {
+    "bmi": 20.8,
+    "bmr": 1542.5,
+    "tdee": 2390.9,
+    "target_calories": 1890.9,
+    "activity_level": "moderate",
+    "goal": "lose"
+  }
+}
+
+### 9. Tìm thực phẩm: GET /api/foods?search=Cơm
+$ curl -X GET http://127.0.0.1:8000/api/foods?search=C%C6%A1m -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 200
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Cơm trắng (nấu chín)",
+      "category": "Ngũ cốc",
+      "unit": "g",
+      "calories": 130,
+      "protein": 2.7,
+      "carbs": 28.2,
+      "fat": 0.3
+    }
+  ],
+  "links": {
+    "first": "http://127.0.0.1:8000/api/foods?search=C%C6%A1m&page=1",
+    "last": "http://127.0.0.1:8000/api/foods?search=C%C6%A1m&page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "links": [
+      {
+        "url": null,
+        "label": "&laquo; Previous",
+        "page": null,
+        "active": false
+      },
+      {
+        "url": "http://127.0.0.1:8000/api/foods?search=C%C6%A1m&page=1",
+        "label": "1",
+        "page": 1,
+        "active": true
+      },
+      {
+        "url": null,
+        "label": "Next &raquo;",
+        "page": null,
+        "active": false
+      }
+    ],
+    "path": "http://127.0.0.1:8000/api/foods",
+    "per_page": 15,
+    "to": 1,
+    "total": 1
+  }
+}
+
+### 10. Tạo bữa ăn
+$ curl -X POST http://127.0.0.1:8000/api/meals -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' -d '{"meal_date":"2026-11-23","meal_type":"lunch","note":"Curl test"}'
+HTTP 201
+{
+  "data": {
+    "id": 1,
+    "meal_date": "2026-11-23",
+    "meal_type": "lunch",
+    "note": "Curl test",
+    "total_calories": 0,
+    "items": []
+  }
+}
+
+### 11. Thêm món vào bữa (200 g cơm)
+$ curl -X POST http://127.0.0.1:8000/api/meals/1/items -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' -d '{"food_id":1,"quantity":200}'
+HTTP 201
+{
+  "data": {
+    "id": 1,
+    "meal_id": 1,
+    "food_id": 1,
+    "food": {
+      "id": 1,
+      "name": "Cơm trắng (nấu chín)",
+      "unit": "g"
+    },
+    "quantity": 200,
+    "calories": 260,
+    "protein": 5.4,
+    "carbs": 56.4,
+    "fat": 0.6
+  }
+}
+
+### 12. Tổng hợp dinh dưỡng trong ngày
+$ curl -X GET http://127.0.0.1:8000/api/meals/summary?date=2026-11-23 -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 200
+{
+  "data": {
+    "date": "2026-11-23",
+    "total_calories": 260,
+    "total_protein": 5.4,
+    "total_carbs": 56.4,
+    "total_fat": 0.6
+  }
+}
+
+### 13. Danh sách bài tập gym nhóm Tim mạch
+$ curl -X GET http://127.0.0.1:8000/api/exercises?type=gym&muscle_group=Tim -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 200
+{
+  "data": [
+    {
+      "id": 11,
+      "name": "Máy chạy bộ",
+      "type": "gym",
+      "muscle_group": "Tim mạch",
+      "met": 8.3,
+      "description": "Chạy bộ tốc độ khoảng 8 km/giờ.",
+      "image_url": null
+    }
+  ],
+  "links": {
+    "first": "http://127.0.0.1:8000/api/exercises?type=gym&muscle_group=Tim&page=1",
+    "last": "http://127.0.0.1:8000/api/exercises?type=gym&muscle_group=Tim&page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "links": [
+      {
+        "url": null,
+        "label": "&laquo; Previous",
+        "page": null,
+        "active": false
+      },
+      {
+        "url": "http://127.0.0.1:8000/api/exercises?type=gym&muscle_group=Tim&page=1",
+        "label": "1",
+        "page": 1,
+        "active": true
+      },
+      {
+        "url": null,
+        "label": "Next &raquo;",
+        "page": null,
+        "active": false
+      }
+    ],
+    "path": "http://127.0.0.1:8000/api/exercises",
+    "per_page": 15,
+    "to": 1,
+    "total": 1
+  }
+}
+
+### 14. Ghi buổi tập 30 phút (kỳ vọng 249 kcal: 8.3 x 60 x 0.5)
+$ curl -X POST http://127.0.0.1:8000/api/workout-logs -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' -d '{"exercise_id":11,"log_date":"2026-11-23","duration_min":30}'
+HTTP 201
+{
+  "data": {
+    "id": 1,
+    "exercise_id": 11,
+    "exercise": {
+      "id": 11,
+      "name": "Máy chạy bộ",
+      "type": "gym",
+      "met": 8.3
+    },
+    "log_date": "2026-11-23",
+    "sets": null,
+    "reps": null,
+    "duration_min": 30,
+    "calories_burned": 249
+  }
+}
+
+### 15. GET /api/today
+$ curl -X GET http://127.0.0.1:8000/api/today -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 200
+{
+  "data": {
+    "date": "2026-11-23",
+    "day_of_week": 1,
+    "plan": null,
+    "exercises": [],
+    "workout_logs": [
+      {
+        "id": 1,
+        "exercise_id": 11,
+        "exercise": {
+          "id": 11,
+          "name": "Máy chạy bộ",
+          "type": "gym",
+          "met": 8.3
+        },
+        "log_date": "2026-11-23",
+        "sets": null,
+        "reps": null,
+        "duration_min": 30,
+        "calories_burned": 249
+      }
+    ],
+    "total_calories_burned": 249,
+    "meals": [
+      {
+        "id": 1,
+        "meal_date": "2026-11-23",
+        "meal_type": "lunch",
+        "note": "Curl test",
+        "total_calories": 260,
+        "items": [
+          {
+            "id": 1,
+            "meal_id": 1,
+            "food_id": 1,
+            "food": {
+              "id": 1,
+              "name": "Cơm trắng (nấu chín)",
+              "unit": "g"
+            },
+            "quantity": 200,
+            "calories": 260,
+            "protein": 5.4,
+            "carbs": 56.4,
+            "fat": 0.6
+          }
+        ]
+      }
+    ],
+    "total_calories_intake": 260,
+    "target_calories": 1890.9,
+    "remaining_calories": 1879.9
+  }
+}
+
+### 16. Kế hoạch tập (có kế hoạch mẫu)
+$ curl -X GET http://127.0.0.1:8000/api/workout-plans -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 200
+{
+  "data": [
+    {
+      "id": 1,
+      "user_id": null,
+      "name": "Mẫu tập tại nhà giảm cân (3 buổi mỗi tuần)",
+      "goal": "lose",
+      "is_template": true
+    }
+  ],
+  "links": {
+    "first": "http://127.0.0.1:8000/api/workout-plans?page=1",
+    "last": "http://127.0.0.1:8000/api/workout-plans?page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "links": [
+      {
+        "url": null,
+        "label": "&laquo; Previous",
+        "page": null,
+        "active": false
+      },
+      {
+        "url": "http://127.0.0.1:8000/api/workout-plans?page=1",
+        "label": "1",
+        "page": 1,
+        "active": true
+      },
+      {
+        "url": null,
+        "label": "Next &raquo;",
+        "page": null,
+        "active": false
+      }
+    ],
+    "path": "http://127.0.0.1:8000/api/workout-plans",
+    "per_page": 15,
+    "to": 1,
+    "total": 1
+  }
+}
+
+### 17. Không có token → 401
+$ curl -X GET http://127.0.0.1:8000/api/me -H 'Accept: application/json'
+HTTP 401
+{
+  "message": "Unauthenticated."
+}
+
+### 18. User thường gọi API admin → 403
+$ curl -X GET http://127.0.0.1:8000/api/users -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 403
+{
+  "message": "Bạn không có quyền thực hiện thao tác này."
+}
+
+### 19. Dữ liệu người khác → 404 (meal id không thuộc user)
+$ curl -X GET http://127.0.0.1:8000/api/meals/999999 -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 404
+{
+  "message": "Không tìm thấy dữ liệu."
+}
+
+### 20. Đăng nhập admin
+$ curl -X POST http://127.0.0.1:8000/api/auth/login -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"email":"admin@gmail.com","password":"<ADMIN_PASSWORD>"}'
+HTTP 200
+{
+  "user": {
+    "id": 1,
+    "name": "Quản trị viên Hệ thống",
+    "email": "admin@gmail.com",
+    "role": "admin",
+    "status": "active",
+    "is_locked": false,
+    "created_at": "2026-11-16T11:54:57+00:00",
+    "profile": {
+      "id": 1,
+      "height": 172,
+      "weight": 68,
+      "age": 28,
+      "gender": "male",
+      "activity_level": "moderate",
+      "goal": "maintain",
+      "waist": 78,
+      "bmi": 23,
+      "bmr": 1620,
+      "tdee": 2511,
+      "target_calories": 2511
+    }
+  },
+  "token": "<TOKEN>"
+}
+
+### 21. Admin khóa user test
+$ curl -X PUT http://127.0.0.1:8000/api/users/6 -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' -d '{"status":"locked"}'
+HTTP 200
+{
+  "data": {
+    "id": 6,
+    "name": "Curl Test",
+    "email": "curltest1795429472@example.com",
+    "role": "user",
+    "status": "locked",
+    "is_locked": true,
+    "created_at": "2026-11-23T10:24:33+00:00",
+    "profile": {
+      "id": 6,
+      "height": 170,
+      "weight": 60,
+      "age": 25,
+      "gender": "male",
+      "activity_level": "moderate",
+      "goal": "lose",
+      "waist": 72,
+      "bmi": 20.8,
+      "bmr": 1542.5,
+      "tdee": 2390.9,
+      "target_calories": 1890.9
+    }
+  }
+}
+
+### 22. Token cũ của user bị khóa không dùng được nữa
+$ curl -X GET http://127.0.0.1:8000/api/me -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 401
+{
+  "message": "Unauthenticated."
+}
+
+### 23. Đăng nhập user bị khóa → 403
+$ curl -X POST http://127.0.0.1:8000/api/auth/login -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"email":"curltest1795429472@example.com","password":"Test-pass-123"}'
+HTTP 403
+{
+  "message": "Tài khoản của bạn đã bị khóa."
+}
+
+### 24. Admin tự xóa mình → 422
+$ curl -X DELETE http://127.0.0.1:8000/api/users/1 -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 422
+{
+  "message": "Bạn không thể xóa chính tài khoản của mình."
+}
+
+### 25. Admin tự khóa mình → 422
+$ curl -X PUT http://127.0.0.1:8000/api/users/1 -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' -d '{"status":"locked"}'
+HTTP 422
+{
+  "message": "Bạn không thể khóa chính tài khoản của mình."
+}
+
+### 26. Xóa thực phẩm đang nằm trong bữa ăn → 409
+$ curl -X DELETE http://127.0.0.1:8000/api/foods/1 -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 409
+{
+  "message": "Không thể xóa thực phẩm đang được dùng trong bữa ăn."
+}
+
+### 27. Admin đăng xuất (thu hồi token)
+$ curl -X POST http://127.0.0.1:8000/api/auth/logout -H 'Accept: application/json' -H 'Authorization: Bearer <TOKEN>'
+HTTP 200
+{
+  "message": "Đã đăng xuất."
+}
+
+### 28. Web: chưa đăng nhập vào /project/user → chuyển hướng
+$ curl -s -o /dev/null -w '%{http_code} -> %{redirect_url}' http://127.0.0.1:8000/project/user
+302 -> http://127.0.0.1:8000/project/login
+
+### 29. Web: đăng nhập admin (CSRF + session cookie)
+$ curl -b cookies -c cookies -X POST http://127.0.0.1:8000/project/login -d _token=<CSRF> -d email=admin@gmail.com -d password=<ADMIN_PASSWORD>
+302 -> http://127.0.0.1:8000/project/user
+
+### 30. Web: GET /project/user (đã đăng nhập)
+$ curl -s -b cookies -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/project/user
+200
+
+### 30. Web: GET /project/food (đã đăng nhập)
+$ curl -s -b cookies -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/project/food
+200
+
+### 30. Web: GET /project/exercise (đã đăng nhập)
+$ curl -s -b cookies -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/project/exercise
+200
+
+### 31. Web: đăng xuất rồi vào lại /project/user
+$ curl -b cookies -c cookies -X POST http://127.0.0.1:8000/project/logout -d _token=<CSRF>
+302 -> http://127.0.0.1:8000/project/login
+302 -> http://127.0.0.1:8000/project/login
+
+# Đã xóa tài khoản test curltest1795429472@example.com cùng dữ liệu liên quan (ON DELETE CASCADE).
