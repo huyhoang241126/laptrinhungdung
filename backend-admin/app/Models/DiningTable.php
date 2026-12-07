@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +19,7 @@ class DiningTable extends Model
         'table_number',
         'capacity',
         'status',
+        'occupied_at',
         'qr_token',
     ];
 
@@ -26,6 +29,7 @@ class DiningTable extends Model
             'table_number' => 'integer',
             'capacity' => 'integer',
             'status' => 'string',
+            'occupied_at' => 'datetime',
             'qr_token' => 'string',
         ];
     }
@@ -65,6 +69,32 @@ class DiningTable extends Model
     public function isOccupied(): bool
     {
         return $this->status === 'occupied';
+    }
+
+    /**
+     * Đánh dấu bàn bắt đầu phiên phục vụ mới; giữ nguyên occupied_at gốc nếu bàn đang có khách sẵn.
+     */
+    public function markOccupied(?CarbonInterface $at = null): void
+    {
+        $timestamp = $at ? Carbon::instance($at) : now();
+
+        if ($this->status !== 'occupied' || $this->occupied_at === null) {
+            $this->update([
+                'status' => 'occupied',
+                'occupied_at' => $timestamp,
+            ]);
+        }
+    }
+
+    /**
+     * Trả bàn về trạng thái trống và kết thúc mốc phiên ngồi.
+     */
+    public function markEmpty(): void
+    {
+        $this->update([
+            'status' => 'empty',
+            'occupied_at' => null,
+        ]);
     }
 
     public function orders(): HasMany

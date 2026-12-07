@@ -114,7 +114,7 @@ class TableController extends Controller
     public function release(int $id): RedirectResponse
     {
         $table = DiningTable::findOrFail($id);
-        $table->update(['status' => 'empty']);
+        $table->markEmpty();
 
         return back()->with('success', "Đã trả Bàn số {$table->table_number} về trạng thái Bàn trống.");
     }

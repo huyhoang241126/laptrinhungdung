@@ -65,9 +65,8 @@ class OrderService
                 Customer::findOrFail($customerId);
             }
 
-            $lockedTable->update(['status' => 'occupied']);
-
             $now = now();
+            $lockedTable->markOccupied($now);
             $maxQueue = Order::whereDate('order_date', $now->toDateString())
                 ->lockForUpdate()
                 ->max('queue_number');
@@ -302,8 +301,8 @@ class OrderService
                 throw new HttpException(409, 'Bàn chuyển đến phải là bàn đang trống.');
             }
 
-            $oldTable->update(['status' => 'empty']);
-            $newTable->update(['status' => 'occupied']);
+            $oldTable->markEmpty();
+            $newTable->markOccupied();
             $lockedOrder->update(['table_id' => $newTable->id]);
 
             return $lockedOrder->fresh(['table', 'user', 'customer', 'items.product', 'payment']);
@@ -334,7 +333,7 @@ class OrderService
             ]);
 
             if ($lockedTable) {
-                $lockedTable->update(['status' => 'empty']);
+                $lockedTable->markEmpty();
             }
 
             return $lockedOrder->fresh(['table', 'user', 'customer', 'items.product', 'payment']);
@@ -463,7 +462,7 @@ class OrderService
 
             $lockedTable = DiningTable::whereKey($lockedOrder->table_id)->lockForUpdate()->first();
             if ($lockedTable) {
-                $lockedTable->update(['status' => 'empty']);
+                $lockedTable->markEmpty();
             }
 
             return $lockedOrder->fresh(['table', 'user', 'customer', 'items.product', 'payment']);

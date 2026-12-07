@@ -261,7 +261,7 @@ class PrepaidOrderService
                 ]);
 
                 if ($table !== null) {
-                    $table->update(['status' => 'occupied']);
+                    $table->markOccupied($now);
                 }
                 $vietQrData = null;
             } elseif ($storedPaymentMethod === 'vietqr') {
@@ -683,7 +683,7 @@ class PrepaidOrderService
             if ($lockedOrder->table_id !== null) {
                 $lockedTable = DiningTable::whereKey($lockedOrder->table_id)->lockForUpdate()->first();
                 if ($lockedTable) {
-                    $lockedTable->update(['status' => 'occupied']);
+                    $lockedTable->markOccupied($now);
                 }
             }
 
@@ -778,7 +778,7 @@ class PrepaidOrderService
                 'expires_at' => null,
             ]);
 
-            $this->releaseTableIfNoActiveOrders($tableId, $lockedOrder->id);
+            $this->releaseTableIfNoActiveOrders($tableId, $lockedOrder->id, $lockedOrder->order_date);
 
             return $lockedOrder->fresh(self::ORDER_RELATIONS);
         });
@@ -818,7 +818,7 @@ class PrepaidOrderService
                 'customer_voucher_id' => null,
             ]);
 
-            $this->releaseTableIfNoActiveOrders($tableId, $lockedOrder->id);
+            $this->releaseTableIfNoActiveOrders($tableId, $lockedOrder->id, $lockedOrder->order_date);
 
             return true;
         });
@@ -879,7 +879,7 @@ class PrepaidOrderService
                 'expires_at' => null,
             ]);
 
-            $this->releaseTableIfNoActiveOrders($tableId, $lockedOrder->id);
+            $this->releaseTableIfNoActiveOrders($tableId, $lockedOrder->id, $lockedOrder->order_date);
 
             return $lockedOrder->fresh(self::ORDER_RELATIONS);
         });
@@ -907,8 +907,11 @@ class PrepaidOrderService
         }
     }
 
-    protected function releaseTableIfNoActiveOrders(?int $tableId, int $closingOrderId): void
-    {
+    protected function releaseTableIfNoActiveOrders(
+        ?int $tableId,
+        int $closingOrderId,
+        ?CarbonInterface $closingOrderDate = null
+    ): void {
         if ($tableId === null) {
             return;
         }
@@ -918,19 +921,24 @@ class PrepaidOrderService
             return;
         }
 
-        $sessionStartedAt = $lockedTable->updated_at;
+        $occupiedAt = $lockedTable->occupied_at;
+
+        // Bàn đã có khách ngồi sẵn từ trước thời điểm đơn đang đóng được tạo -> không trả bàn nhầm
+        if ($occupiedAt !== null && $closingOrderDate !== null && $occupiedAt->lt($closingOrderDate)) {
+            return;
+        }
 
         $hasOtherActiveOrders = Order::where('table_id', $tableId)
             ->where('id', '!=', $closingOrderId)
-            ->where(function ($query) use ($sessionStartedAt) {
+            ->where(function ($query) use ($occupiedAt) {
                 $query->where('status', 'pending')
-                    ->orWhere(function ($completedQuery) use ($sessionStartedAt) {
+                    ->orWhere(function ($completedQuery) use ($occupiedAt) {
                         $completedQuery->where('status', 'completed')
                             ->where('payment_status', 'paid');
-                        if ($sessionStartedAt !== null) {
-                            $completedQuery->where(function ($timeQuery) use ($sessionStartedAt) {
-                                $timeQuery->where('updated_at', '>=', $sessionStartedAt)
-                                    ->orWhere('order_date', '>=', $sessionStartedAt);
+                        if ($occupiedAt !== null) {
+                            $completedQuery->where(function ($timeQuery) use ($occupiedAt) {
+                                $timeQuery->where('updated_at', '>=', $occupiedAt)
+                                    ->orWhere('order_date', '>=', $occupiedAt);
                             });
                         }
                     });
@@ -938,7 +946,7 @@ class PrepaidOrderService
             ->exists();
 
         if (! $hasOtherActiveOrders) {
-            $lockedTable->update(['status' => 'empty']);
+            $lockedTable->markEmpty();
         }
     }
 }

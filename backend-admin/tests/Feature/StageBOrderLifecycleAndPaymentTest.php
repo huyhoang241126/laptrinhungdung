@@ -357,24 +357,34 @@ class StageBOrderLifecycleAndPaymentTest extends TestCase
 
         $prepaid = app(PrepaidOrderService::class);
 
-        // 1. Khách ngồi bàn 5 đặt Đơn 1, thanh toán & pha chế xong -> bàn phải giữ trạng thái 'occupied'
+        // 1. Khách ngồi bàn 5 đặt Đơn 1, thanh toán & pha chế xong -> bàn phải giữ trạng thái 'occupied' và có occupied_at
         Carbon::setTestNow(Carbon::parse('2026-12-01 10:00:00'));
         $order1 = $prepaid->createCustomerOrder($customer, $table->qr_token, [['product_id' => $product->id, 'quantity' => 1]])['order'];
         $paid1 = $prepaid->confirmPayment($order1, $staff);
         Carbon::setTestNow(Carbon::parse('2026-12-01 10:05:00'));
         $prepaid->updatePreparationStatus($paid1, 'served', $staff);
         $this->assertSame('occupied', $table->fresh()->status);
+        $occupiedAt = $table->fresh()->occupied_at;
+        $this->assertNotNull($occupiedAt);
 
-        // 2. Khách tiếp tục đặt thêm Đơn 2 ở bàn 5 rồi hủy Đơn 2 -> Bàn 5 vẫn đang có khách (Đơn 1 đã hoàn tất trong phiên) nên KHÔNG được trả về 'empty'
+        // Làm mới QR khi bàn đang có khách (làm updated_at tăng lên 10:10:00 nhưng occupied_at vẫn giữ nguyên)
+        Carbon::setTestNow(Carbon::parse('2026-12-01 10:10:00'));
+        $this->actingAs($staff)->post(route('admin.tables.regenerate-qr', $table->id))->assertRedirect();
+        $table->refresh();
+        $this->assertSame('occupied', $table->status);
+        $this->assertSame($occupiedAt->format('Y-m-d H:i:s'), $table->occupied_at?->format('Y-m-d H:i:s'));
+
+        // 2. Khách tiếp tục đặt thêm Đơn 2 bằng QR mới ở bàn 5 rồi hủy Đơn 2 -> Bàn 5 vẫn đang có khách nên KHÔNG được trả về 'empty'
         Carbon::setTestNow(Carbon::parse('2026-12-01 10:15:00'));
         $order2 = $prepaid->createCustomerOrder($customer, $table->qr_token, [['product_id' => $product->id, 'quantity' => 1]])['order'];
         $prepaid->cancelOrder($order2, 'Khách đổi ý không gọi thêm', $customer);
         $this->assertSame('occupied', $table->fresh()->status);
 
-        // 3. Nhân viên bấm trả bàn trống -> sang phiên mới (sau đó 1 tiếng), khách mới đặt Đơn 3 rồi hủy -> lúc này bàn PHẢI trả về 'empty'
+        // 3. Nhân viên bấm trả bàn trống -> reset occupied_at về null; sang phiên mới, khách mới đặt Đơn 3 rồi hoàn tiền -> bàn PHẢI trả về 'empty'
         Carbon::setTestNow(Carbon::parse('2026-12-01 11:00:00'));
         $this->actingAs($staff)->post(route('admin.tables.release', $table->id))->assertRedirect();
         $this->assertSame('empty', $table->fresh()->status);
+        $this->assertNull($table->fresh()->occupied_at);
 
         Carbon::setTestNow(Carbon::parse('2026-12-01 11:30:00'));
         $order3 = $prepaid->createCustomerOrder($customer, $table->qr_token, [['product_id' => $product->id, 'quantity' => 1]])['order'];
@@ -384,6 +394,30 @@ class StageBOrderLifecycleAndPaymentTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-01 11:35:00'));
         $prepaid->refundPaidOrder($paid3, $staff, 'Khách hủy đơn mới');
         $this->assertSame('empty', $table->fresh()->status);
+        $this->assertNull($table->fresh()->occupied_at);
+    }
+
+    public function test_already_occupied_table_is_not_released_when_new_unpaid_order_is_cancelled_or_expires(): void
+    {
+        $customer = Customer::where('phone', '0901234567')->firstOrFail();
+        $table = DiningTable::where('table_number', 6)->firstOrFail();
+        $product = Product::where('name', 'Cà phê sữa đá')->firstOrFail();
+
+        // Giả lập bàn 6 đã có khách ngồi sẵn từ 09:00:00 (ví dụ mở bàn hoặc còn khách tại bàn)
+        Carbon::setTestNow(Carbon::parse('2026-12-01 09:00:00'));
+        $table->markOccupied(now());
+        $this->assertSame('occupied', $table->fresh()->status);
+
+        // Lúc 09:20:00 phát sinh một đơn chưa thanh toán tại bàn 6 rồi bị hủy -> bàn KHÔNG được trả về 'empty'
+        $prepaid = app(PrepaidOrderService::class);
+        Carbon::setTestNow(Carbon::parse('2026-12-01 09:20:00'));
+        $accidentalOrder = $prepaid->createCustomerOrder($customer, $table->qr_token, [['product_id' => $product->id, 'quantity' => 1]])['order'];
+
+        Carbon::setTestNow(Carbon::parse('2026-12-01 09:22:00'));
+        $prepaid->cancelOrder($accidentalOrder, 'Quét nhầm đơn mới', $customer);
+
+        $this->assertSame('occupied', $table->fresh()->status);
+        $this->assertSame('2026-12-01 09:00:00', $table->fresh()->occupied_at?->format('Y-m-d H:i:s'));
     }
 }
 
