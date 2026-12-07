@@ -152,7 +152,7 @@
         $trashTotal = array_sum($trashCounts);
     @endphp
     <nav class="navbar navbar-expand-xl navbar-dark coffee-navbar sticky-top shadow-sm">
-        <div class="container-xxl">
+        <div class="container-fluid px-3 px-xxl-4">
             <a class="navbar-brand d-flex align-items-center gap-2" href="{{ $isAdmin ? route('admin.dashboard') : route('admin.barista.index') }}">
                 <span class="brand-icon"><i class="bi bi-cup-hot-fill"></i></span>
                 <span>COFFEE <span style="color: #E6A15C;">QR POS</span></span>
@@ -171,6 +171,12 @@
                     @endif
 
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.pos*') ? 'active' : '' }}" href="{{ route('admin.pos.index') }}">
+                            <i class="bi bi-shop me-1"></i>Bán tại quầy
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
                         <a class="nav-link nav-link-barista {{ request()->routeIs('admin.barista*') ? 'active' : '' }}" href="{{ route('admin.barista.index') }}">
                             <i class="bi bi-fire me-1 text-warning"></i>Pha chế & VietQR
                         </a>
@@ -184,28 +190,8 @@
 
                     @if($isAdmin)
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('admin.categories*') ? 'active' : '' }}" href="{{ route('admin.categories.index') }}">
-                                <i class="bi bi-tags me-1"></i>Danh mục
-                            </a>
-                        </li>
-                        <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('admin.products*') ? 'active' : '' }}" href="{{ route('admin.products.index') }}">
                                 <i class="bi bi-cup-straw me-1"></i>Thực đơn
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('admin.vouchers*') ? 'active' : '' }}" href="{{ route('admin.vouchers.index') }}">
-                                <i class="bi bi-ticket-perforated me-1"></i>Voucher
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('admin.bank-settings*') ? 'active' : '' }}" href="{{ route('admin.bank-settings.edit') }}">
-                                <i class="bi bi-bank me-1"></i>VietQR Bank
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('admin.customers*') ? 'active' : '' }}" href="{{ route('admin.customers.index') }}">
-                                <i class="bi bi-person-badge me-1"></i>Khách hàng
                             </a>
                         </li>
                         <li class="nav-item">
@@ -214,9 +200,42 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('admin.users*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
-                                <i class="bi bi-people me-1"></i>Nhân viên
+                            <a class="nav-link {{ request()->routeIs('admin.customers*') ? 'active' : '' }}" href="{{ route('admin.customers.index') }}">
+                                <i class="bi bi-person-badge me-1"></i>Khách hàng
                             </a>
+                        </li>
+                        @php
+                            $manageGroupActive = request()->routeIs('admin.categories*')
+                                || request()->routeIs('admin.vouchers*')
+                                || request()->routeIs('admin.bank-settings*')
+                                || request()->routeIs('admin.users*');
+                        @endphp
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle {{ $manageGroupActive ? 'active' : '' }}" href="#" id="manageDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-grid me-1"></i>Quản trị
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="manageDropdown">
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('admin.categories*') ? 'active' : '' }}" href="{{ route('admin.categories.index') }}">
+                                        <i class="bi bi-tags me-2"></i>Danh mục
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('admin.vouchers*') ? 'active' : '' }}" href="{{ route('admin.vouchers.index') }}">
+                                        <i class="bi bi-ticket-perforated me-2"></i>Voucher & Đổi quà
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('admin.bank-settings*') ? 'active' : '' }}" href="{{ route('admin.bank-settings.edit') }}">
+                                        <i class="bi bi-bank me-2"></i>VietQR Bank
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('admin.users*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
+                                        <i class="bi bi-people me-2"></i>Nhân viên
+                                    </a>
+                                </li>
+                            </ul>
                         </li>
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle {{ request()->routeIs('admin.*.trash') ? 'active' : '' }}" href="#" id="trashDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" data-testid="nav-trash">
@@ -232,19 +251,19 @@
                         </li>
                     @endif
                 </ul>
-                <div class="d-flex align-items-center gap-2 text-white">
-                    <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-light rounded-pill px-2" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
+                <div class="d-flex align-items-center gap-2 text-white flex-shrink-0 ms-xl-2">
+                    <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-light rounded-pill px-2 flex-shrink-0" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
                         <i class="bi bi-moon-stars" id="themeToggleIcon"></i>
                     </button>
-                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">
+                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill flex-shrink-0">
                         {{ $isAdmin ? 'Admin' : 'Pha chế / Thu ngân' }}
                     </span>
-                    <span class="small text-white-50 d-none d-md-inline">
+                    <span class="small text-white-50 d-none d-xxl-inline text-nowrap">
                         {{ $currentUser?->name }}
                     </span>
-                    <form method="POST" action="{{ route('admin.logout') }}" class="m-0">
+                    <form method="POST" action="{{ route('admin.logout') }}" class="m-0 flex-shrink-0">
                         @csrf
-                        <button type="submit" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                        <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3 text-nowrap flex-shrink-0">
                             <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
                         </button>
                     </form>

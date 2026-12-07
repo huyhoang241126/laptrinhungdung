@@ -16,6 +16,7 @@ use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -179,60 +180,9 @@ class PrepaidOrderService
                 ]);
             }
 
-            $mergedItems = [];
-            foreach ($items as $itemData) {
-                $productId = (int) ($itemData['product_id'] ?? 0);
-                $quantity = (int) ($itemData['quantity'] ?? 1);
-                $rawNote = isset($itemData['note']) ? trim((string) $itemData['note']) : '';
-                $note = $rawNote !== '' ? $rawNote : null;
-
-                if ($quantity < 1) {
-                    throw ValidationException::withMessages([
-                        'quantity' => ['Số lượng món đặt phải lớn hơn hoặc bằng 1.'],
-                    ]);
-                }
-
-                $product = Product::find($productId);
-                if (! $product) {
-                    throw ValidationException::withMessages([
-                        'product_id' => ['Món đồ uống được chọn không tồn tại trong thực đơn.'],
-                    ]);
-                }
-
-                if ($product->status === 'out_of_stock') {
-                    throw ValidationException::withMessages([
-                        'product_id' => ["Món \"{$product->name}\" hiện đã hết hàng."],
-                    ]);
-                }
-
-                $optionKeyProvided = array_key_exists('option_ids', $itemData);
-                $rawOptionIds = $optionKeyProvided ? (array) ($itemData['option_ids'] ?? []) : null;
-                $resolvedOptions = $this->productOptionService->resolveOptionsForItem(
-                    $product,
-                    $rawOptionIds,
-                    $optionKeyProvided
-                );
-
-                $unitPrice = (int) $product->price + (int) $resolvedOptions['extra_price_total'];
-                $mergeKey = $product->id.'|'.$resolvedOptions['signature'].'|'.($note ?? '');
-
-                if (isset($mergedItems[$mergeKey])) {
-                    $mergedItems[$mergeKey]['quantity'] += $quantity;
-                    $mergedItems[$mergeKey]['amount'] = $mergedItems[$mergeKey]['quantity'] * $unitPrice;
-                } else {
-                    $mergedItems[$mergeKey] = [
-                        'product_id' => $product->id,
-                        'quantity' => $quantity,
-                        'price' => $unitPrice,
-                        'amount' => $quantity * $unitPrice,
-                        'note' => $note,
-                        'options' => $resolvedOptions['snapshots'],
-                    ];
-                }
-            }
-
-            $resolvedItems = array_values($mergedItems);
-            $rawSubtotal = (int) array_sum(array_column($resolvedItems, 'amount'));
+            $resolved = $this->resolveAndMergeOrderItems($items);
+            $resolvedItems = $resolved['items'];
+            $rawSubtotal = $resolved['subtotal'];
 
             $discountCalculation = $this->loyaltyService->calculateVoucherDiscount(
                 $resolvedItems,
@@ -289,26 +239,7 @@ class PrepaidOrderService
                 'transfer_content' => $transferContent,
             ]);
 
-            foreach ($resolvedItems as $line) {
-                $createdItem = OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_id' => $line['product_id'],
-                    'quantity' => $line['quantity'],
-                    'price' => $line['price'],
-                    'amount' => $line['amount'],
-                    'note' => $line['note'],
-                ]);
-
-                foreach ($line['options'] ?? [] as $optSnapshot) {
-                    OrderItemOption::create([
-                        'order_item_id' => $createdItem->id,
-                        'option_id' => $optSnapshot['option_id'],
-                        'group_name' => $optSnapshot['group_name'] ?? null,
-                        'option_name' => $optSnapshot['option_name'],
-                        'extra_price' => (int) $optSnapshot['extra_price'],
-                    ]);
-                }
-            }
+            $this->persistOrderItems($order, $resolvedItems);
 
             if ($lockedVoucher !== null) {
                 $lockedVoucher->update([
@@ -344,6 +275,290 @@ class PrepaidOrderService
                 'vietqr' => $vietQrData,
             ];
         });
+    }
+
+    /**
+     * Tạo đơn bán trực tiếp tại quầy POS (/project/pos) bởi nhân viên hoặc quản trị viên:
+     * - Dùng lại toàn bộ logic tính giá, chốt snapshot tùy chọn, số thứ tự và xác nhận thanh toán.
+     * - Hỗ trợ chống bấm đúp theo client_request_id.
+     */
+    public function createCounterPosOrder(
+        User $staff,
+        array $items,
+        string $orderType = 'dine_in',
+        ?int $tableId = null,
+        ?int $customerId = null,
+        string $paymentMethod = 'cash',
+        ?int $amountReceived = null,
+        ?string $clientRequestId = null
+    ): array {
+        $normalizedClientRequestId = trim((string) ($clientRequestId ?? ''));
+
+        $executeCreation = function () use (
+            $staff,
+            $items,
+            $orderType,
+            $tableId,
+            $customerId,
+            $paymentMethod,
+            $amountReceived,
+            $normalizedClientRequestId
+        ) {
+            if ($normalizedClientRequestId !== '') {
+                $cachedOrderId = Cache::get("pos_order_done:{$staff->id}:{$normalizedClientRequestId}");
+                if ($cachedOrderId) {
+                    $existingOrder = Order::with(self::ORDER_RELATIONS)->find($cachedOrderId);
+                    if ($existingOrder) {
+                        $existingQr = ($existingOrder->payment_method === 'vietqr' && $existingOrder->payment_status === 'unpaid')
+                            ? $this->vietQrService->generateQrData($existingOrder)
+                            : null;
+
+                        return [
+                            'order' => $existingOrder,
+                            'vietqr' => $existingQr,
+                            'deduplicated' => true,
+                        ];
+                    }
+                }
+            }
+
+            $result = DB::transaction(function () use (
+                $staff,
+                $items,
+                $orderType,
+                $tableId,
+                $customerId,
+                $paymentMethod,
+                $amountReceived
+            ) {
+                if (empty($items)) {
+                    throw ValidationException::withMessages([
+                        'items' => ['Giỏ hàng tại quầy đang trống. Vui lòng chọn ít nhất một món.'],
+                    ]);
+                }
+
+                $normalizedOrderType = in_array($orderType, ['dine_in', 'takeaway'], true)
+                    ? $orderType
+                    : 'dine_in';
+
+                $normalizedPaymentMethod = $paymentMethod === 'vietqr' ? 'vietqr' : 'cash';
+
+                $table = null;
+                if ($normalizedOrderType === 'dine_in') {
+                    if ($tableId === null || $tableId <= 0) {
+                        throw ValidationException::withMessages([
+                            'table_id' => ['Vui lòng chọn bàn phục vụ cho đơn dùng tại quán.'],
+                        ]);
+                    }
+
+                    $table = DiningTable::whereKey($tableId)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $table) {
+                        throw ValidationException::withMessages([
+                            'table_id' => ['Bàn được chọn không tồn tại trong hệ thống.'],
+                        ]);
+                    }
+                }
+
+                $customer = null;
+                if ($customerId !== null) {
+                    $customer = Customer::whereKey($customerId)->first();
+                    if (! $customer) {
+                        throw ValidationException::withMessages([
+                            'customer_id' => ['Không tìm thấy thông tin khách hàng thành viên.'],
+                        ]);
+                    }
+                    if ($customer->isLocked()) {
+                        throw ValidationException::withMessages([
+                            'customer_id' => ['Tài khoản khách hàng này đang bị khóa, không thể tích điểm.'],
+                        ]);
+                    }
+                }
+
+                $resolved = $this->resolveAndMergeOrderItems($items);
+                $totalAmount = (int) $resolved['subtotal'];
+                $discountAmount = 0;
+                $finalAmount = $totalAmount;
+
+                if ($normalizedPaymentMethod === 'cash') {
+                    $received = $amountReceived !== null ? (int) $amountReceived : $finalAmount;
+                    if ($received < $finalAmount) {
+                        throw ValidationException::withMessages([
+                            'amount_received' => ['Số tiền khách đưa không đủ để thanh toán hóa đơn.'],
+                        ]);
+                    }
+                } else {
+                    $received = null;
+                }
+
+                $now = now();
+                $orderCode = $this->generateOrderCode($now);
+                $queueNumber = $this->generateQueueNumber($now);
+                $expireMinutes = max(1, Setting::getInt('unpaid_order_expire_minutes', 10));
+
+                $order = Order::create([
+                    'order_code' => $orderCode,
+                    'order_type' => $normalizedOrderType,
+                    'queue_number' => $queueNumber,
+                    'user_id' => $staff->id,
+                    'barista_id' => null,
+                    'table_id' => $table?->id,
+                    'customer_id' => $customer?->id,
+                    'customer_voucher_id' => null,
+                    'order_date' => $now,
+                    'expires_at' => $normalizedPaymentMethod === 'vietqr' ? $now->copy()->addMinutes($expireMinutes) : null,
+                    'estimated_ready_at' => $this->calculateEstimatedReadyAt($now),
+                    'status' => 'pending',
+                    'payment_status' => 'unpaid',
+                    'payment_method' => $normalizedPaymentMethod === 'cash' ? 'pending_cash' : 'vietqr',
+                    'preparation_status' => 'waiting',
+                    'total_amount' => $totalAmount,
+                    'discount_amount' => $discountAmount,
+                    'final_amount' => $finalAmount,
+                    'points_redeemed' => 0,
+                    'points_earned' => 0,
+                    'cancel_reason' => null,
+                    'transfer_content' => $normalizedPaymentMethod === 'vietqr'
+                        ? $this->vietQrService->buildTransferContent($orderCode)
+                        : null,
+                ]);
+
+                $this->persistOrderItems($order, $resolved['items']);
+
+                if ($normalizedPaymentMethod === 'cash') {
+                    $paidOrder = $this->confirmPayment($order, $staff, $received);
+
+                    return [
+                        'order' => $paidOrder,
+                        'vietqr' => null,
+                        'deduplicated' => false,
+                    ];
+                }
+
+                $freshOrder = $order->fresh(self::ORDER_RELATIONS);
+
+                return [
+                    'order' => $freshOrder,
+                    'vietqr' => $this->vietQrService->generateQrData($freshOrder),
+                    'deduplicated' => false,
+                ];
+            });
+
+            if ($normalizedClientRequestId !== '' && isset($result['order'])) {
+                Cache::put(
+                    "pos_order_done:{$staff->id}:{$normalizedClientRequestId}",
+                    $result['order']->id,
+                    now()->addMinutes(5)
+                );
+            }
+
+            return $result;
+        };
+
+        if ($normalizedClientRequestId !== '') {
+            return Cache::lock("pos_order_lock:{$staff->id}:{$normalizedClientRequestId}", 15)
+                ->block(5, $executeCreation);
+        }
+
+        return $executeCreation();
+    }
+
+    /**
+     * Tra giá món từ DB, validate & chốt snapshot tùy chọn và gộp dòng trùng nhau.
+     *
+     * @return array{items: array<int, array<string, mixed>>, subtotal: int}
+     */
+    protected function resolveAndMergeOrderItems(array $items): array
+    {
+        $mergedItems = [];
+
+        foreach ($items as $itemData) {
+            $productId = (int) ($itemData['product_id'] ?? 0);
+            $quantity = (int) ($itemData['quantity'] ?? 1);
+            $rawNote = isset($itemData['note']) ? trim((string) $itemData['note']) : '';
+            $note = $rawNote !== '' ? $rawNote : null;
+
+            if ($quantity < 1) {
+                throw ValidationException::withMessages([
+                    'quantity' => ['Số lượng món đặt phải lớn hơn hoặc bằng 1.'],
+                ]);
+            }
+
+            $product = Product::find($productId);
+            if (! $product) {
+                throw ValidationException::withMessages([
+                    'product_id' => ['Món đồ uống được chọn không tồn tại trong thực đơn.'],
+                ]);
+            }
+
+            if ($product->status === 'out_of_stock') {
+                throw ValidationException::withMessages([
+                    'product_id' => ["Món \"{$product->name}\" hiện đã hết hàng."],
+                ]);
+            }
+
+            $optionKeyProvided = array_key_exists('option_ids', $itemData);
+            $rawOptionIds = $optionKeyProvided ? (array) ($itemData['option_ids'] ?? []) : null;
+            $resolvedOptions = $this->productOptionService->resolveOptionsForItem(
+                $product,
+                $rawOptionIds,
+                $optionKeyProvided
+            );
+
+            $unitPrice = (int) $product->price + (int) $resolvedOptions['extra_price_total'];
+            $mergeKey = $product->id.'|'.$resolvedOptions['signature'].'|'.($note ?? '');
+
+            if (isset($mergedItems[$mergeKey])) {
+                $mergedItems[$mergeKey]['quantity'] += $quantity;
+                $mergedItems[$mergeKey]['amount'] = $mergedItems[$mergeKey]['quantity'] * $unitPrice;
+            } else {
+                $mergedItems[$mergeKey] = [
+                    'product_id' => $product->id,
+                    'quantity' => $quantity,
+                    'price' => $unitPrice,
+                    'amount' => $quantity * $unitPrice,
+                    'note' => $note,
+                    'options' => $resolvedOptions['snapshots'],
+                ];
+            }
+        }
+
+        $resolvedItems = array_values($mergedItems);
+        $subtotal = (int) array_sum(array_column($resolvedItems, 'amount'));
+
+        return [
+            'items' => $resolvedItems,
+            'subtotal' => $subtotal,
+        ];
+    }
+
+    /**
+     * Lưu các dòng món và snapshot tùy chọn của đơn hàng vào DB.
+     */
+    protected function persistOrderItems(Order $order, array $resolvedItems): void
+    {
+        foreach ($resolvedItems as $line) {
+            $createdItem = OrderItem::create([
+                'order_id' => $order->id,
+                'product_id' => $line['product_id'],
+                'quantity' => $line['quantity'],
+                'price' => $line['price'],
+                'amount' => $line['amount'],
+                'note' => $line['note'],
+            ]);
+
+            foreach ($line['options'] ?? [] as $optSnapshot) {
+                OrderItemOption::create([
+                    'order_item_id' => $createdItem->id,
+                    'option_id' => $optSnapshot['option_id'],
+                    'group_name' => $optSnapshot['group_name'] ?? null,
+                    'option_name' => $optSnapshot['option_name'],
+                    'extra_price' => (int) $optSnapshot['extra_price'],
+                ]);
+            }
+        }
     }
 
     /**

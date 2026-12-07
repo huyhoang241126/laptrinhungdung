@@ -69,8 +69,12 @@ laptrinhungdung/
 
 ---
 
-### 3.2. Web Pha chế / Thu ngân (`staff` & `admin` — `/project/barista`, `/project/tables`)
+### 3.2. Web Pha chế / Thu ngân (`staff` & `admin` — `/project/pos`, `/project/barista`, `/project/tables`)
 
+- **Bán tại quầy POS (`/project/pos`):**
+  - Tạo đơn trực tiếp tại quầy bởi nhân viên hoặc quản trị viên (chọn món + tùy chọn Size/Đường/Đá/Topping + ghi chú, lọc theo danh mục & tìm kiếm món).
+  - Chọn hình thức **Tại bàn** hoặc **Mang đi** (tự cấp số thứ tự `queue_number` cho cả hai), tìm & gắn khách thành viên theo SĐT để tích điểm, server tự tính giá & chống bấm đúp theo `client_request_id`.
+  - Thanh toán **Tiền mặt** (tính tiền thối, vào thẳng cột *Chờ pha chế*) hoặc **VietQR** (hiển thị QR thanh toán, vào cột *Chờ thu tiền* hoặc xác nhận nhận tiền ngay), hỗ trợ mở in **Bill 80mm** và **Tem ly 50x30mm**.
 - **Màn hình Kanban Pha chế Real-time (`/project/barista`):**
   - Tự động polling feed `/project/barista/feed` và phát âm báo khi có đơn mới hoặc khi khách bấm *"Tôi đã chuyển khoản"* (hiển thị nhãn cam **"Khách báo đã CK"**).
   - Quản lý trực quan các cột trạng thái: **Chờ thanh toán** → **Chờ pha chế (`pending`)** → **Đang pha chế (`preparing`)** → **Hoàn tất (`served`)**.

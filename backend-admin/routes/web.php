@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MenuSuggestionController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductOptionController;
 use App\Http\Controllers\Admin\TableController;
@@ -42,6 +43,13 @@ Route::prefix('project')->group(function () {
     // =====================================================================
     Route::middleware(['auth', 'active', 'web.staff'])->group(function () {
         Route::post('logout', [AuthController::class, 'logout'])->name('admin.logout');
+
+        // Màn hình Bán tại quầy POS (cho phép cả Staff và Admin)
+        Route::prefix('pos')->name('admin.pos.')->group(function () {
+            Route::get('/', [PosController::class, 'index'])->name('index');
+            Route::get('/customers/search', [PosController::class, 'searchCustomers'])->name('customers.search');
+            Route::post('/orders', [PosController::class, 'store'])->name('orders.store');
+        });
 
         // Màn hình Pha chế & Xác nhận VietQR / Tiền mặt Real-time
         Route::prefix('barista')->name('admin.barista.')->group(function () {
