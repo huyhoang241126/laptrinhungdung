@@ -199,6 +199,55 @@
         </table>
     </div>
 </div>
+<!-- Modal Hoàn tiền đơn đã thanh toán -->
+<div class="modal fade" id="baristaRefundModal" tabindex="-1" aria-labelledby="baristaRefundModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-danger-subtle bg-danger-subtle text-danger-emphasis">
+                <h5 class="modal-title fw-bold" id="baristaRefundModalLabel">
+                    <i class="bi bi-arrow-counterclockwise me-2"></i>Hoàn tiền &amp; Hủy đơn hàng
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <form id="baristaRefundForm">
+                <div class="modal-body">
+                    <div class="alert alert-warning py-2 px-3 small mb-3">
+                        Thao tác này sẽ hoàn tiền đơn đã thanh toán, thu hồi điểm đã cộng (nếu có) và hoàn lại voucher vào ví khách hàng.
+                    </div>
+                    <div class="border rounded-3 p-3 mb-3 bg-body-tertiary">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Mã đơn hàng:</span>
+                            <strong id="refundModalOrderCode">--</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Số tiền hoàn lại:</span>
+                            <strong class="text-danger fs-5" id="refundModalAmount">0 đ</strong>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="refundModalReason" class="form-label fw-semibold">
+                            Lý do hoàn tiền <span class="text-danger">*</span>
+                        </label>
+                        <textarea
+                            id="refundModalReason"
+                            class="form-control"
+                            rows="3"
+                            maxlength="255"
+                            placeholder="Nhập rõ lý do hoàn tiền (VD: Khách đổi ý, hết nguyên liệu, pha nhầm món)..."
+                            required
+                        ></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" id="refundModalSubmitBtn" class="btn btn-danger fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i>Xác nhận Hoàn tiền
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('scripts')
@@ -394,7 +443,7 @@
                     <a href="${escapeHtml(order.print_url)}?autoprint=1" target="_blank" class="btn btn-sm btn-outline-dark flex-grow-1" title="In Bill Nhiệt 80mm">
                         <i class="bi bi-printer-fill me-1"></i>In Bill 80mm
                     </a>
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.baristaRefundOrder(${order.id}, '${escapeHtml(order.order_code)}')" title="Hoàn tiền & Hủy đơn đã thanh toán">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.baristaRefundOrder(${order.id}, '${escapeHtml(order.order_code)}', ${Number(order.final_amount || 0)})" title="Hoàn tiền & Hủy đơn đã thanh toán">
                         Hoàn tiền
                     </button>
                 </div>
@@ -477,7 +526,7 @@
                                 <a href="${escapeHtml(o.print_url)}?autoprint=1" target="_blank" class="btn btn-sm btn-outline-dark">
                                     <i class="bi bi-printer"></i> Bill 80mm
                                 </a>
-                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.baristaRefundOrder(${o.id}, '${escapeHtml(o.order_code)}')">
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.baristaRefundOrder(${o.id}, '${escapeHtml(o.order_code)}', ${Number(o.final_amount || 0)})">
                                     Hoàn tiền
                                 </button>
                             </td>
@@ -547,15 +596,57 @@
         postAction(`${baseActionUrl}/${orderId}/cancel`, { reason });
     };
 
-    window.baristaRefundOrder = function (orderId, orderCode) {
-        const reason = window.prompt(`Nhập lý do HOÀN TIỀN & HỦY đơn đã thanh toán ${orderCode}:`, 'Pha nhầm món / Hết nguyên liệu đột xuất');
-        if (reason === null) return;
-        if (!reason.trim()) {
+    let pendingRefundOrder = null;
+
+    window.baristaRefundOrder = function (orderId, orderCode, finalAmount) {
+        pendingRefundOrder = {
+            id: orderId,
+            code: orderCode,
+            amount: Number(finalAmount || 0),
+        };
+        document.getElementById('refundModalOrderCode').textContent = orderCode || `#${orderId}`;
+        document.getElementById('refundModalAmount').textContent = formatVnd(pendingRefundOrder.amount);
+        const reasonEl = document.getElementById('refundModalReason');
+        if (reasonEl) {
+            reasonEl.value = '';
+        }
+        const modalEl = document.getElementById('baristaRefundModal');
+        if (modalEl && window.bootstrap?.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            setTimeout(() => reasonEl?.focus(), 200);
+        }
+    };
+
+    document.getElementById('baristaRefundForm')?.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!pendingRefundOrder) return;
+
+        const reasonEl = document.getElementById('refundModalReason');
+        const reason = String(reasonEl?.value || '').trim();
+        if (!reason) {
             showToast('Vui lòng nhập lý do hoàn tiền.', true);
+            reasonEl?.focus();
             return;
         }
-        postAction(`${baseActionUrl}/${orderId}/refund`, { reason: reason.trim() });
-    };
+
+        const confirmed = window.confirm(
+            `Xác nhận HOÀN TIỀN ${formatVnd(pendingRefundOrder.amount)} cho đơn ${pendingRefundOrder.code}?\nLý do: ${reason}`
+        );
+        if (!confirmed) return;
+
+        const submitBtn = document.getElementById('refundModalSubmitBtn');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+            await postAction(`${baseActionUrl}/${pendingRefundOrder.id}/refund`, { reason });
+            const modalEl = document.getElementById('baristaRefundModal');
+            if (modalEl && window.bootstrap?.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            }
+            pendingRefundOrder = null;
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    });
 
     document.getElementById('soundToggleBtn')?.addEventListener('click', function () {
         soundEnabled = !soundEnabled;

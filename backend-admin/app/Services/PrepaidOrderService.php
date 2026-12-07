@@ -699,13 +699,27 @@ class PrepaidOrderService
         }
 
         $lockedTable = DiningTable::whereKey($tableId)->lockForUpdate()->first();
-        if (! $lockedTable) {
+        if (! $lockedTable || $lockedTable->status !== 'occupied') {
             return;
         }
 
+        $sessionStartedAt = $lockedTable->updated_at;
+
         $hasOtherActiveOrders = Order::where('table_id', $tableId)
             ->where('id', '!=', $closingOrderId)
-            ->where('status', 'pending')
+            ->where(function ($query) use ($sessionStartedAt) {
+                $query->where('status', 'pending')
+                    ->orWhere(function ($completedQuery) use ($sessionStartedAt) {
+                        $completedQuery->where('status', 'completed')
+                            ->where('payment_status', 'paid');
+                        if ($sessionStartedAt !== null) {
+                            $completedQuery->where(function ($timeQuery) use ($sessionStartedAt) {
+                                $timeQuery->where('updated_at', '>=', $sessionStartedAt)
+                                    ->orWhere('order_date', '>=', $sessionStartedAt);
+                            });
+                        }
+                    });
+            })
             ->exists();
 
         if (! $hasOtherActiveOrders) {

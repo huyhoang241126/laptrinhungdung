@@ -11,7 +11,7 @@
     <div>
         <h1 class="h3 fw-bold mb-1">Sơ đồ Bàn & Mã QR Đặt món tại Bàn</h1>
         <p class="text-muted small mb-0">
-            Mỗi bàn có một mã <code>COFFEE_QR|{qr_token}</code> riêng. Có thể làm mới mã QR bất kỳ lúc nào để chống spam đơn ảo.
+            Mỗi bàn có một mã QR định danh riêng. Có thể làm mới mã QR bất kỳ lúc nào để chống spam đơn ảo.
         </p>
     </div>
     <div class="d-flex gap-2">
@@ -35,10 +35,7 @@
                     @endif
                 </div>
                 <div class="card-body text-center d-flex flex-column align-items-center justify-content-between">
-                    <div class="p-2 bg-white border rounded-3 mb-2 qr-box" data-qr-payload="COFFEE_QR|{{ $t->qr_token }}"></div>
-                    <code class="small text-muted d-block mb-3 text-truncate" style="max-width: 100%;" title="COFFEE_QR|{{ $t->qr_token }}">
-                        COFFEE_QR|{{ $t->qr_token }}
-                    </code>
+                    <div class="p-2 bg-white border rounded-3 mb-3 qr-box" data-qr-payload="COFFEE_QR|{{ $t->qr_token }}"></div>
 
                     <div class="d-flex flex-wrap gap-1 justify-content-center w-100">
                         <a href="{{ route('admin.tables.qr-print', $t->id) }}" target="_blank" class="btn btn-sm btn-outline-dark">
