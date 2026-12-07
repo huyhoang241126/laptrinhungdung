@@ -176,7 +176,8 @@ laptrinhungdung/
 Tại thư mục gốc dự án (`laptrinhungdung/`):
 
 ```bash
-# Tự động build PHP-Apache (cổng 8000), MySQL 8.0 (cổng 3307), nạp SQL & khởi chạy Scheduler
+# Tự động build PHP-Apache (cổng 8000), MySQL 8.0 (cổng 3307), khởi tạo DB trống -> migrate -> db:seed (15 món + ảnh + tùy chọn + settings) & chạy Scheduler
+# Không cần tạo file .env tay: APP_KEY và DB_* lấy trực tiếp từ giá trị mặc định trong docker-compose.yml
 docker compose up -d --build
 
 # Xem log khởi chạy

@@ -20,7 +20,8 @@
 ### Cách A: Chạy nhanh bằng Docker Compose (Khuyên dùng để đạt điểm tối đa Đóng gói)
 Tại thư mục gốc dự án (`~/laptrinhungdung`):
 ```bash
-# Tự động build PHP-Apache (cổng 8000) + MySQL 8.0 (cổng 3307) và nạp sẵn ltapp_v2.sql
+# Tự động build PHP-Apache (cổng 8000) + MySQL 8.0 (cổng 3307), khởi tạo từ DB trống rồi tự migrate & db:seed đầy đủ dữ liệu + 15 ảnh món
+# Không cần tạo .env thủ công: APP_KEY và DB_* lấy từ biến môi trường mặc định trong docker-compose.yml
 docker compose up -d --build
 
 # Xem trạng thái khởi chạy
