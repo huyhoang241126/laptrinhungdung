@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "Coffee QR Order",
+    "slug": "coffee-qr-order",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.coffeeshop.qrorder",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Cho phép Coffee QR Order sử dụng Camera để quét mã QR đặt món tại bàn."
+      }
+    },
+    "android": {
+      "package": "com.coffeeshop.qrorder",
+      "permissions": [
+        "CAMERA"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#6F4E37",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép Coffee QR Order sử dụng Camera để quét mã QR đặt món tại bàn."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
+  }
+}
