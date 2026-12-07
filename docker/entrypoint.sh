@@ -42,6 +42,16 @@ if [ ! -L /var/www/html/public/storage ]; then
     php artisan storage:link || true
 fi
 
+if [ -d /var/www/html/database/seed-images/products ]; then
+    for img in /var/www/html/database/seed-images/products/*.jpg; do
+        [ -f "$img" ] || continue
+        target="/var/www/html/storage/app/public/products/$(basename "$img")"
+        if [ ! -s "$target" ]; then
+            cp "$img" "$target"
+        fi
+    done
+fi
+
 php artisan migrate --force
 
 USER_COUNT=$(php -r '

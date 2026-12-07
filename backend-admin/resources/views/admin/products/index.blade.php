@@ -76,6 +76,9 @@
                         </td>
                         <td class="fw-semibold">
                             <div>{{ $p->name }}</div>
+                            @if($p->description)
+                                <div class="text-muted fw-normal small mt-1">{{ \Illuminate\Support\Str::limit($p->description, 75) }}</div>
+                            @endif
                             @if(($p->option_groups_count ?? 0) > 0)
                                 <span class="badge bg-secondary-subtle text-dark fw-normal mt-1">{{ $p->option_groups_count }} nhóm tùy chọn</span>
                             @endif
