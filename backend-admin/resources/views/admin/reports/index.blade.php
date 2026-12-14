@@ -33,7 +33,7 @@
 <div class="alert alert-info border-info-subtle shadow-sm py-2 px-3 small mb-4">
     <i class="bi bi-info-circle-fill me-1"></i>
     <strong>Định nghĩa doanh thu (thống nhất với Dashboard):</strong>
-    Chỉ tính các đơn đã thanh toán (<code>paid</code>) hoặc hoàn tất (<code>completed</code>);
+    Chỉ tính các đơn đã thanh toán (<code>payment_status = paid</code>) và không bị hủy (<code>status != cancelled</code>);
     loại trừ đơn chưa thanh toán (<code>unpaid</code> / <code>pending_verification</code>), đơn đã hủy (<code>cancelled</code>) và đơn đã hoàn tiền (<code>refunded</code>).
     Doanh thu tính theo tổng tiền snapshot đã lưu trên đơn (<code>final_amount</code>, <code>discount_amount</code>, <code>order_items.amount</code>), không tính lại theo giá thực đơn hiện tại.
 </div>

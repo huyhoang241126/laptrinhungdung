@@ -443,4 +443,122 @@ class Stage3ReportsTest extends TestCase
             ->assertSee('js/vendor/chart.umd.min.js')
             ->assertDontSee('cdn.jsdelivr.net/npm/chart.js');
     }
+
+    public function test_revenue_scope_truth_table_for_served_paid_refunded_cancelled_and_unpaid_orders(): void
+    {
+        $this->clearSeededOrders();
+
+        $fixedNow = Carbon::create(2026, 12, 14, 15, 0, 0, 'Asia/Ho_Chi_Minh');
+        Carbon::setTestNow($fixedNow);
+
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $product = Product::firstOrFail();
+
+        // ĐƯỢC TÍNH: served + paid (completed + paid) = 40.000
+        $this->createOrderWithItem($admin, $product, [
+            'status' => 'completed',
+            'preparation_status' => 'served',
+            'payment_status' => 'paid',
+            'final_amount' => 40000,
+        ], 1, 40000);
+
+        // ĐƯỢC TÍNH: preparing + paid (pending + paid) = 35.000
+        $this->createOrderWithItem($admin, $product, [
+            'status' => 'pending',
+            'preparation_status' => 'preparing',
+            'payment_status' => 'paid',
+            'final_amount' => 35000,
+        ], 1, 35000);
+
+        // KHÔNG TÍNH: served + refunded (90.000)
+        $this->createOrderWithItem($admin, $product, [
+            'status' => 'completed',
+            'preparation_status' => 'served',
+            'payment_status' => 'refunded',
+            'final_amount' => 90000,
+        ], 1, 90000);
+
+        // KHÔNG TÍNH: cancelled + paid (80.000)
+        $this->createOrderWithItem($admin, $product, [
+            'status' => 'cancelled',
+            'preparation_status' => 'cancelled',
+            'payment_status' => 'paid',
+            'final_amount' => 80000,
+        ], 1, 80000);
+
+        // KHÔNG TÍNH: cancelled + unpaid (70.000)
+        $this->createOrderWithItem($admin, $product, [
+            'status' => 'cancelled',
+            'preparation_status' => 'cancelled',
+            'payment_status' => 'unpaid',
+            'final_amount' => 70000,
+        ], 1, 70000);
+
+        // KHÔNG TÍNH: pending + unpaid (60.000)
+        $this->createOrderWithItem($admin, $product, [
+            'status' => 'pending',
+            'preparation_status' => 'waiting',
+            'payment_status' => 'unpaid',
+            'final_amount' => 60000,
+        ], 1, 60000);
+
+        // KHÔNG TÍNH: completed/served + unpaid bất thường (50.000)
+        $this->createOrderWithItem($admin, $product, [
+            'status' => 'completed',
+            'preparation_status' => 'served',
+            'payment_status' => 'unpaid',
+            'final_amount' => 50000,
+        ], 1, 50000);
+
+        /** @var ReportService $reportService */
+        $reportService = app(ReportService::class);
+        $today = $fixedNow->format('Y-m-d');
+        $report = $reportService->buildReport([
+            'from' => $today,
+            'to' => $today,
+            'payment_method' => 'all',
+            'order_type' => 'all',
+        ]);
+
+        $this->assertSame(2, $report['summary']['orders_count']);
+        $this->assertSame(75000, $report['summary']['total_revenue']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertViewHas('stats', fn (array $stats): bool => $stats['today_revenue'] === 75000 && $stats['today_paid_orders'] === 2);
+    }
+
+    public function test_customer_order_api_returns_iso8601_with_timezone_offset_for_expires_at_and_server_time(): void
+    {
+        $fixedNow = Carbon::create(2026, 12, 14, 15, 30, 0, 'Asia/Ho_Chi_Minh');
+        Carbon::setTestNow($fixedNow);
+
+        $customer = Customer::where('phone', '0901234567')->firstOrFail();
+        $product = Product::where('status', 'available')->firstOrFail();
+        $token = $customer->createToken('mobile-test')->plainTextToken;
+
+        $res = $this->withToken($token)
+            ->postJson('/api/customer/orders', [
+                'order_type' => 'takeaway',
+                'payment_method' => 'vietqr',
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 1],
+                ],
+            ]);
+
+        $res->assertStatus(201);
+
+        $orderDate = (string) $res->json('order.order_date');
+        $expiresAt = (string) $res->json('order.expires_at');
+        $serverTime = (string) $res->json('order.server_time');
+
+        $isoWithOffsetPattern = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+07:00$/';
+        $this->assertMatchesRegularExpression($isoWithOffsetPattern, $orderDate);
+        $this->assertMatchesRegularExpression($isoWithOffsetPattern, $expiresAt);
+        $this->assertMatchesRegularExpression($isoWithOffsetPattern, $serverTime);
+
+        $remainingSeconds = Carbon::parse($expiresAt)->timestamp - Carbon::parse($serverTime)->timestamp;
+        $this->assertSame(600, $remainingSeconds);
+    }
 }

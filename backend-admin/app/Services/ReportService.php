@@ -188,11 +188,7 @@ class ReportService
             ->leftJoin('products', 'products.id', '=', 'order_items.product_id')
             ->whereBetween('orders.order_date', [$startQuery, $endQuery])
             ->where('orders.status', '!=', 'cancelled')
-            ->where('orders.payment_status', '!=', 'refunded')
-            ->where(function ($q) {
-                $q->where('orders.payment_status', 'paid')
-                    ->orWhere('orders.status', 'completed');
-            });
+            ->where('orders.payment_status', 'paid');
 
         $this->applyPaymentAndTypeFiltersOnQuery($topProductsQuery, $paymentMethod, $orderType);
 
@@ -285,7 +281,7 @@ class ReportService
         $writeRow(['BÁO CÁO DOANH THU QUẢN TRỊ — COFFEE SHOP QR POS']);
         $writeRow(['Khoảng ngày', "{$filters['from']} đến {$filters['to']}", 'Múi giờ', $report['timezone']]);
         $writeRow(['Lọc thanh toán', $filters['payment_method'], 'Lọc loại đơn', $filters['order_type']]);
-        $writeRow(['Định nghĩa doanh thu', 'Chỉ tính đơn đã thanh toán (paid) hoặc hoàn tất (completed); loại trừ unpaid, cancelled, refunded; tính theo tổng tiền snapshot đã lưu trên đơn.']);
+        $writeRow(['Định nghĩa doanh thu', 'Chỉ tính đơn đã thanh toán (payment_status = paid) và không bị hủy (status != cancelled); loại trừ unpaid, pending_verification, cancelled, refunded; tính theo tổng tiền snapshot đã lưu trên đơn.']);
         $writeRow([]);
 
         $writeRow(['I. TỔNG QUAN KPI']);
