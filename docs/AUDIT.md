@@ -136,11 +136,12 @@
 
 ## (d) Độ phủ kiểm thử hiện tại & các phần chưa có test
 
-### 1. Thống kê hiện tại *(Cập nhật sau Giai đoạn 4)*
-- **Backend (`backend-admin/tests/`):** 21 file test (**20 Feature + 1 Unit**), **110 test / 2.088 assertions — tất cả đang pass** trên MySQL 8.0 (`ltapp_test`):
+### 1. Thống kê hiện tại *(Cập nhật sau Giai đoạn 5)*
+- **Backend (`backend-admin/tests/`):** 21 file test (**20 Feature + 1 Unit**), **110 test / 2.088 assertions — tất cả đang pass** trên MySQL 8.0 (`ltapp_test`).
+- **Mobile (`mobile-app/`):** `npm run lint` (`expo lint`) 0 lỗi và **3 Jest test suites / 8 tests PASS** (`CartContext.test.js`, `utils.test.js`, `apiInterceptor.test.js`).
+- **Sơ đồ & Tài liệu:** 25 file migration / 24 bảng (`docs/ERD.md`), 14 màn hình Mobile, 92 route `/project/*`, 51 route `/api/*`, 20 endpoints Mobile trong `docs/openapi.yaml`.
+- **Chi tiết danh sách file test Backend:**
   - `Unit/CafeCalculatorTest.php`, `Feature/CoffeePosApiTest.php`, `Feature/Stage1SchemaAndSeedTest.php`, `Feature/Stage2ServicesTest.php`, `Feature/Stage2SecurityAndProductionTest.php`, `Feature/Stage3CustomerApiTest.php`, `Feature/Stage3PasswordManagementTest.php`, `Feature/Stage3ReportsTest.php`, `Feature/Stage3AuditLogTest.php`, `Feature/Stage4WebAdminTest.php`, `Feature/StageAProductOptionsTest.php`, `Feature/StageBOrderLifecycleAndPaymentTest.php`, `Feature/StageCLoyaltyCompleteTest.php`, `Feature/StageTrashSoftDeletesTest.php`, `Feature/SecurityAndAdminTest.php`, `Feature/MenuBuilderSuggestionAndDraftTest.php`, `Feature/SizeAndOptionSuggestionTest.php`, `Feature/StaffPosWebTest.php`, `Feature/PublicCounterMenuTest.php`, `Feature/TableQrOverviewTest.php`, `Feature/WebUiSmokeTest.php`.
-- **Mobile (`mobile-app/`):** `npm run lint` (`expo lint`) 0 lỗi và **3 Jest test suites / 8 tests PASS** (`CartContext.test.js`, `utils.test.js`, `apiInterceptor.test.js`) dùng `jest-expo` + `@testing-library/react-native`.
-- **CI/CD:** Đã thiết lập `.github/workflows/ci.yml` (Backend PHP 8.5 + MySQL 8.0 & Mobile `lint` + `jest`). Kiểm thử E2E trên máy thật theo dõi qua bảng test case thủ công tại `docs/TEST_CASES.md`.
 
 ### 2. Các nhánh & trường hợp còn hở chưa có test
 1. **Voucher `free_item` khi nâng Size / thêm Topping:** `LoyaltyService::calculateVoucherDiscount` xử lý nhánh món có sẵn trong giỏ (`$hasProductInCart = true`, trừ `freeProduct->price`), nhưng chưa có test khẳng định đúng số tiền chênh lệch phải trả khi khách chọn Size L / thêm Topping cho món tặng (hoặc đặt kèm ghi chú).
@@ -152,7 +153,7 @@
 
 ---
 
-## (e) Danh sách lỗi & rủi ro xếp theo mức độ *(Cập nhật trạng thái sau Giai đoạn 4)*
+## (e) Danh sách lỗi & rủi ro xếp theo mức độ *(Cập nhật trạng thái sau Giai đoạn 5)*
 
 | Mã | Mức độ | Vị trí | Mô tả vấn đề | Trạng thái xử lý |
 | :---: | :---: | :--- | :--- | :--- |
@@ -166,11 +167,23 @@
 | **M3** | **Trung bình** | `backend-admin/config/cors.php` | CORS trước đây dùng mặc định `'allowed_origins' => ['*']`, chưa cấu hình qua biến môi trường. | **Đã xử lý** (`79abb09` — publish `config/cors.php` đọc `CORS_ALLOWED_ORIGINS`, mặc định `*` không làm hỏng Expo Web) |
 | **M4** | **Trung bình** | `DashboardController.php`, `ReportController.php` | Điều kiện truy vấn doanh thu dùng `payment_status = 'paid' OR status = 'completed'` mà không thêm `payment_status != 'refunded'`, đồng thời thiếu báo cáo chi tiết như README cũ mô tả. | **Đã xử lý** (`2ab3e0c`, `c51461d`..`4ab3547` — thống nhất qua `Order::scopeRevenueEligible()`, xây dựng `/project/reports` kèm lọc 366 ngày, top món, biểu đồ Chart.js cục bộ & xuất CSV BOM an toàn) |
 | **M5** | **Trung bình** | Toàn bộ Web & API thao tác nhạy cảm | Thiếu bảng & giao diện `audit_logs` ghi vết người sửa giá món, chỉnh điểm thủ công, hoàn tiền, khóa tài khoản (ai, khi nào, cũ/mới). | **Đã xử lý** (`6e27d85`, `5891d6c`, `0e7f151`, `e6d53fd`, `7ad1e5d`, `7d41b01` — hoàn thiện bảng & trang `/project/audit-logs` bất biến chỉ Admin, ghi log nguyên tử trong `DB::transaction` cho toàn bộ 9 nhóm thao tác nhạy cảm, che số TK và chặn lộ secret) |
-| **M6** | **Trung bình** | `backend-admin/database/seeders/DatabaseSeeder.php` & `.env.example` | `DatabaseSeeder` bỏ qua `ADMIN_PASSWORD` trong env; `.env.example` ghi `admin123` gây lệch tài liệu. | **Đã xử lý một phần** (`056778c` — sửa `.env.example` thành `Admin@123`; giữ seed mẫu cố định để kịch bản demo nhất quán) |
-| **M7** | **Trung bình** | `README.md`, `HUONG_DAN_DEMO_VA_NOP_BAI.md`, `backend-admin/docs/postman/` | Tài liệu nhắc tới `ltapp*.sql`, ghi sai số test, nhắc top sản phẩm bán chạy; Postman collection còn tên cũ. | **Đã xử lý một phần** (`eeb8148` — cập nhật `README.md` & dọn `.sql`; `HUONG_DAN_DEMO_VA_NOP_BAI.md` cập nhật ở **Giai đoạn 5**) |
+| **M6** | **Trung bình** | `backend-admin/database/seeders/DatabaseSeeder.php` & `.env.example` | `DatabaseSeeder` bỏ qua `ADMIN_PASSWORD` trong env; `.env.example` ghi `admin123` gây lệch tài liệu. | **Đã xử lý một phần** (`056778c` — đã sửa `.env.example` thành `Admin@123`; giữ seed cố định cho môi trường demo) |
+| **M7** | **Trung bình** | `README.md`, `HUONG_DAN_DEMO_VA_NOP_BAI.md`, `backend-admin/docs/postman/` | Tài liệu nhắc tới `ltapp*.sql`, ghi sai số test, nhắc top sản phẩm bán chạy; Postman collection còn tên cũ (`ltapp.postman_collection.json`). | **Đã xử lý một phần** (`eeb8148`, `f105f69`, `f2792ef` — đã dọn `.sql` và cập nhật toàn bộ `README.md`, `HUONG_DAN_DEMO_VA_NOP_BAI.md`, `docs/openapi.yaml`; chỉ còn file `ltapp.postman_collection.json` cũ) |
 | **M8** | **Trung bình** | `mobile-app/` & `.github/` | Chưa có unit test cho Mobile (`CartContext`, `normalizeServerUrl`, `formatVnd`), chưa có E2E và chưa có GitHub Actions CI. | **Đã xử lý** (`3587b40`, `dbfaaa9` — đã thêm 3 Jest test suites / 8 tests cho Mobile, GitHub Actions CI `.github/workflows/ci.yml` và bảng E2E thủ công `docs/TEST_CASES.md`) |
 | **L1** | **Thấp** | Root repo | Thiếu `.gitignore` tổng ở thư mục gốc và thiếu `LICENSE` ở gốc repo. | **Đã xử lý** (`056778c` — thêm `.gitignore` và `LICENSE` MIT ở gốc) |
 | **L2** | **Thấp** | `exercise-placeholder.*`, `seed-images/exercises/` | Còn sót 3 file mẫu từ đề tài cũ (*FitLife*) không được code nào dùng tới. | **Đã xử lý** (`4deb049` — đã xóa khỏi repo) |
 | **L3** | **Thấp** | `mobile-app/.claude/`, `AGENTS.md`, `src/theme/ThemeContext.js` | File cấu hình công cụ phụ & file re-export 1 dòng nằm trong repo nguồn. | **Còn mở** *(mức thấp, không ảnh hưởng vận hành/bảo mật)* |
 | **L4** | **Thấp** | `CustomerAuthController.php` | Thiếu cơ chế quên/cấp lại mật khẩu cho khách và đổi mật khẩu qua endpoint chuyên biệt. | **Đã xử lý** (`6e27d85`..`d2361f1` — `POST /api/customer/change-password`, Admin cấp MK tạm 1 lần, ép đổi qua HTTP `428`, `ChangePasswordScreen`) |
+
+### Chi tiết các mục chưa đóng hoàn toàn (Lý do & Hướng xử lý đề xuất)
+
+1. **`M6` — Mật khẩu seed cố định trong `DatabaseSeeder` (Đã xử lý một phần):**
+   - **Lý do còn mở:** `DatabaseSeeder` dùng mật khẩu mẫu cố định (`Admin@123`, `Staff@123`, `123456`) nhằm bảo đảm lệnh `docker compose up -d --build` khởi tạo môi trường demo/chấm bài luôn khớp 100% với tài liệu hướng dẫn mà không cần tạo `.env` thủ công.
+   - **Hướng xử lý khi triển khai thật:** Đọc `env('SEED_ADMIN_PASSWORD')` trong `DatabaseSeeder` khi `APP_ENV=production`, hoặc bắt buộc quản trị viên đổi mật khẩu ngay sau lần đăng nhập đầu tiên trên server thật.
+2. **`M7` — File `backend-admin/docs/postman/ltapp.postman_collection.json` (Đã xử lý một phần):**
+   - **Lý do còn mở:** Toàn bộ tài liệu dự án (`README.md`, `HUONG_DAN_DEMO_VA_NOP_BAI.md`, `docs/*.md`, `docs/openapi.yaml`) đã được đồng bộ hoàn toàn; riêng file collection Postman cũ trong `backend-admin/docs/postman/` được giữ nguyên để tránh ảnh hưởng tham chiếu cũ của nhóm trước khi nghiệm thu.
+   - **Hướng xử lý đề xuất:** Import trực tiếp file chuẩn [docs/openapi.yaml](openapi.yaml) vào Postman để sinh lại collection mới nhất (đã đủ 20 endpoints kèm ví dụ request/response), sau đó có thể xóa `backend-admin/docs/postman/ltapp.postman_collection.json` ở đợt dọn repo sau bảo vệ.
+3. **`L3` — File cấu hình phụ trợ `mobile-app/.claude/`, `AGENTS.md`, `src/theme/ThemeContext.js` (Còn mở):**
+   - **Lý do còn mở:** Không chứa bí mật, không chạy vào runtime ứng dụng và mức độ rủi ro Thấp; giữ nguyên để tránh chỉnh sửa ngoài phạm vi chức năng trong giai đoạn đóng gói đồ án.
+   - **Hướng xử lý đề xuất:** Rà soát gộp `src/theme/ThemeContext.js` sang `src/context/ThemeContext.js` và cân nhắc loại khỏi release production ở bản bảo trì tiếp theo.
 

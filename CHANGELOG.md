@@ -2,8 +2,16 @@
 
 Tài liệu ghi nhận các mốc phát triển chính theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.0.0/).
 
-## [Unreleased]
+## [1.0.0] - TODO(nhóm): YYYY-MM-DD
+
+> **Phiên bản phát hành nộp môn chính thức (`v1.0.0`)** tổng hợp toàn bộ Giai đoạn 0–5 trên nền tảng đã xây dựng ở các mốc nội bộ `[2.0.0]` và `[2.1.0]` bên dưới.
+
 ### Added
+- **Giai đoạn 5 (Hoàn thiện Hồ sơ Nộp bài & Phát hành `v1.0.0`):**
+  - Đồng bộ ràng buộc PHP `^8.4.1` trong `backend-admin/composer.json` khớp `composer.lock`, CI PHP `8.5` và Expo SDK 58 Node LTS `engines.node`.
+  - Đồng bộ toàn bộ số liệu kiểm chứng (`14` màn hình Mobile, `25` migrations / `24` bảng, `20` endpoint Mobile trong `docs/openapi.yaml`, `92` route `/project/*`, `51` route `/api/*`, `110` test Backend / `8` test Mobile), phân biệt rõ `docker-compose.yml` gốc (dùng demo) vs `backend-admin/docker-compose.yml`, và thay thế cụm *"Real-time"* bằng *"gần thời gian thực (polling)"*.
+  - Viết lại [HUONG_DAN_DEMO_VA_NOP_BAI.md](HUONG_DAN_DEMO_VA_NOP_BAI.md) với kịch bản demo 5 phút (16 bước), checklist kiểm tra trước giờ chấm và phương án dự phòng sự cố mạng/thiết bị.
+  - Bổ sung [docs/BAO_CAO_OUTLINE.md](docs/BAO_CAO_OUTLINE.md) (khung báo cáo 8 chương + phụ lục ánh xạ trực tiếp tới các tài liệu `docs/*.md`, đánh dấu `TODO(nhóm)` rõ ràng) và [docs/BUILD_APK.md](docs/BUILD_APK.md) (hướng dẫn EAS Build Android `preview` `.apk` & phát hành GitHub Release `v1.0.0`).
 - **Giai đoạn 4 (CI & Kiểm thử Mobile Jest):**
   - Thiết lập GitHub Actions CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy trên `push`/`pull_request` vào `main`: job Backend (`PHP 8.5` + service `mysql:8.0` healthcheck + cache Composer + `php artisan test`) và job Mobile (`Node LTS` + `npm ci` + `npm run lint` + `npm test`).
   - Cấu hình `jest-expo` + `@testing-library/react-native` qua `npx expo install` trong `mobile-app/` và viết 3 unit test suites (8 tests): `CartContext.test.js` (gộp dòng & tính tiền), `utils.test.js` (`normalizeServerUrl`, `formatVnd`, `generateIdempotencyKey`), `apiInterceptor.test.js` (mock axios kiểm tra `428` không đăng xuất vs `401`/`403`).
