@@ -372,5 +372,43 @@ class Stage2SecurityAndProductionTest extends TestCase
 
         $this->assertSame(1, CustomerVoucher::where('customer_id', $customer->id)->count());
     }
+
+    public function test_trust_proxies_config_isolates_throttle_per_forwarded_client_ip(): void
+    {
+        config(['trustedproxy.proxies' => '127.0.0.1']);
+
+        $forwardedFirst = [
+            'REMOTE_ADDR' => '127.0.0.1',
+            'HTTP_X_FORWARDED_FOR' => '203.0.113.50',
+        ];
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->withServerVariables($forwardedFirst)
+                ->postJson('/api/customer/login', [
+                    'phone' => '0901234567',
+                    'password' => 'wrong-pass',
+                ])
+                ->assertStatus(422);
+        }
+
+        // Cùng IP proxy 127.0.0.1 nhưng X-Forwarded-For 203.0.113.50 đã chạm ngưỡng -> 429
+        $this->withServerVariables($forwardedFirst)
+            ->postJson('/api/customer/login', [
+                'phone' => '0901234567',
+                'password' => 'wrong-pass',
+            ])
+            ->assertStatus(429);
+
+        // Khách khác đi qua cùng proxy 127.0.0.1 (X-Forwarded-For 203.0.113.51) KHÔNG bị 429 oan
+        $this->withServerVariables([
+            'REMOTE_ADDR' => '127.0.0.1',
+            'HTTP_X_FORWARDED_FOR' => '203.0.113.51',
+        ])
+            ->postJson('/api/customer/login', [
+                'phone' => '0901234567',
+                'password' => 'wrong-pass',
+            ])
+            ->assertStatus(422);
+    }
 }
 
