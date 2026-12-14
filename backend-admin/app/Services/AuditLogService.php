@@ -89,6 +89,7 @@ class AuditLogService
     ): AuditLog {
         return AuditLog::create([
             'actor_user_id' => $actor?->id,
+            'actor_name' => $actor?->name,
             'action' => $action,
             'target_type' => $targetType,
             'target_id' => $targetId,

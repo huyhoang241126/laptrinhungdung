@@ -92,6 +92,9 @@
                             @if($log->actor)
                                 <div class="fw-semibold">{{ $log->actor->name }}</div>
                                 <div class="text-muted">{{ $log->actor->email }} ({{ $log->actor->role }})</div>
+                            @elseif($log->actor_name)
+                                <div class="fw-semibold">{{ $log->actor_name }}</div>
+                                <div class="text-muted fst-italic">(Tài khoản đã xóa)</div>
                             @else
                                 <span class="text-muted fst-italic">Hệ thống</span>
                             @endif

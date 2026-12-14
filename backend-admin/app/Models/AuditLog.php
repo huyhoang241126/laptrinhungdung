@@ -11,6 +11,7 @@ class AuditLog extends Model
 
     public const ACTION_LABELS = [
         'product.price_updated' => ['label' => 'Đổi giá món', 'badge' => 'bg-primary-subtle text-primary border border-primary-subtle'],
+        'option.price_updated' => ['label' => 'Đổi phụ phí tùy chọn', 'badge' => 'bg-primary-subtle text-primary border border-primary-subtle'],
         'voucher.updated' => ['label' => 'Cập nhật Voucher', 'badge' => 'bg-info-subtle text-info-emphasis border border-info-subtle'],
         'voucher.deleted' => ['label' => 'Xóa Voucher', 'badge' => 'bg-danger-subtle text-danger border border-danger-subtle'],
         'customer.points_adjusted' => ['label' => 'Chỉnh điểm thủ công', 'badge' => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'],
@@ -25,6 +26,9 @@ class AuditLog extends Model
     public const FIELD_LABELS = [
         'name' => 'Tên',
         'price' => 'Giá bán',
+        'product' => 'Món',
+        'group' => 'Nhóm tùy chọn',
+        'extra_price' => 'Phụ phí',
         'code' => 'Mã',
         'type' => 'Loại',
         'discount_value' => 'Giá trị giảm',
@@ -64,6 +68,7 @@ class AuditLog extends Model
 
     protected $fillable = [
         'actor_user_id',
+        'actor_name',
         'action',
         'target_type',
         'target_id',
@@ -117,7 +122,7 @@ class AuditLog extends Model
             return (string) json_encode($value, JSON_UNESCAPED_UNICODE);
         }
 
-        $moneyFields = ['price', 'min_order_amount', 'max_discount', 'refund_amount', 'total_revenue'];
+        $moneyFields = ['price', 'extra_price', 'min_order_amount', 'max_discount', 'refund_amount', 'total_revenue'];
         if (in_array($key, $moneyFields, true) && is_numeric($value)) {
             return number_format((int) $value, 0, ',', '.').' đ';
         }

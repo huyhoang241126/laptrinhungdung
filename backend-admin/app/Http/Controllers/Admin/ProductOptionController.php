@@ -8,11 +8,16 @@ use App\Http\Requests\Admin\StoreOptionRequest;
 use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\ProductOptionGroup;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
 class ProductOptionController extends Controller
 {
+    public function __construct(
+        protected AuditLogService $auditLogService,
+    ) {}
+
     public function storeGroup(StoreOptionGroupRequest $request, int $productId): RedirectResponse
     {
         $product = Product::findOrFail($productId);
@@ -128,8 +133,10 @@ class ProductOptionController extends Controller
         }
 
         $data = $request->validated();
+        $oldExtraPrice = (int) $option->extra_price;
+        $oldOptionName = (string) $option->name;
 
-        DB::transaction(function () use ($request, $option, $data) {
+        DB::transaction(function () use ($request, $product, $option, $data, $oldExtraPrice, $oldOptionName) {
             $isDefault = $request->boolean('is_default');
             if ($isDefault && $option->group?->type === 'single') {
                 ProductOption::where('group_id', $option->group_id)
@@ -144,6 +151,30 @@ class ProductOptionController extends Controller
                 'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $option->is_active,
                 'sort_order' => (int) ($data['sort_order'] ?? $option->sort_order),
             ]);
+
+            $newExtraPrice = (int) $option->extra_price;
+            if ($oldExtraPrice !== $newExtraPrice) {
+                $this->auditLogService->record(
+                    actor: $request->user(),
+                    action: 'option.price_updated',
+                    targetType: 'product_option',
+                    targetId: (int) $option->id,
+                    oldValues: [
+                        'product' => $product->name,
+                        'group' => $option->group?->name,
+                        'name' => $oldOptionName,
+                        'extra_price' => $oldExtraPrice,
+                    ],
+                    newValues: [
+                        'product' => $product->name,
+                        'group' => $option->group?->name,
+                        'name' => $option->name,
+                        'extra_price' => $newExtraPrice,
+                    ],
+                    note: "Đổi phụ phí tùy chọn {$option->name} ({$product->name})",
+                    ipAddress: $request->ip(),
+                );
+            }
         });
 
         return redirect()
