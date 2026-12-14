@@ -1,11 +1,13 @@
 # Coffee Shop QR POS & Loyalty
 
-![PHP](https://img.shields.io/badge/PHP-%5E8.3-777BB4?logo=php&logoColor=white)
+[![CI](https://github.com/huyhoang241126/laptrinhungdung/actions/workflows/ci.yml/badge.svg)](https://github.com/huyhoang241126/laptrinhungdung/actions/workflows/ci.yml)
+![PHP](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-%5E13-FF2D20?logo=laravel&logoColor=white)
 ![Expo](https://img.shields.io/badge/Expo_SDK-~58-000020?logo=expo&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Backend Tests](https://img.shields.io/badge/Backend_Tests-106_passing-2EA44F)
+![Backend Tests](https://img.shields.io/badge/Backend_Tests-110_passing-2EA44F)
+![Mobile Tests](https://img.shields.io/badge/Mobile_Tests-8_passing-2EA44F)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm **Web Quản trị, Bán tại quầy POS & Màn hình Pha chế Real-time (Laravel 13)**, **Mobile App Khách hàng (React Native / Expo SDK 58)** và **đóng gói Docker Compose**, hỗ trợ khép kín quy trình: **Khách hàng quét QR bàn (hoặc chọn Mang đi) đặt món trả trước (VietQR chuẩn Napas / Tiền mặt / Voucher 0đ) • Tùy chọn Size/Đường/Đá/Topping chốt snapshot • Tích điểm & Hạng thành viên Loyalty • Màn hình Kanban Pha chế Real-time & In Bill nhiệt 80mm / Tem dán ly 50x30mm**.
@@ -36,6 +38,7 @@ Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm 
 | [docs/SEQUENCES.md](docs/SEQUENCES.md) | Sequence Diagram: (1) Đặt món VietQR + cộng điểm, (2) Hủy/hết hạn đơn, (3) Hoàn tiền |
 | [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | Ma trận phân quyền chi tiết cho toàn bộ route Web `/project/*` và API `/api/*` |
 | [docs/openapi.yaml](docs/openapi.yaml) | Đặc tả OpenAPI 3 cho nhóm `/api/ping` và `/api/customer/*` |
+| [docs/TEST_CASES.md](docs/TEST_CASES.md) | Bảng kịch bản E2E thủ công & ánh xạ tên test tự động Backend/Mobile |
 | [docs/legacy-sql/README.md](docs/legacy-sql/README.md) | Giải thích việc hợp nhất nguồn chuẩn DB sang migrations + seeders |
 
 ---
@@ -57,7 +60,7 @@ Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm 
 
 | Thành phần | Công nghệ |
 | :--- | :--- |
-| **Backend & Web Portal** | PHP `^8.3`, Laravel `^13.17`, Laravel Sanctum `^4.4`, Blade + Bootstrap 5 + Chart.js |
+| **Backend & Web Portal** | PHP `8.5` (kiểm chứng xanh trên CI & Docker `php:8.5-apache`; `composer.json` khai báo `^8.3`, các gói khóa yêu cầu `>=8.4.1`), Laravel `^13.17`, Laravel Sanctum `^4.4`, Blade + Bootstrap 5 + Chart.js (cục bộ) |
 | **Cơ sở dữ liệu** | MySQL `8.0` / MariaDB |
 | **Mobile App (Khách hàng)** | React Native `0.88.1`, Expo SDK `~58.0`, React `19.3`, React Navigation `^7`, Axios `^1.21`, Expo Camera, Expo SecureStore, AsyncStorage |
 | **Thanh toán** | VietQR chuẩn Napas (`img.vietqr.io`) kèm số tiền & nội dung `COFFEE HD...`, Tiền mặt tại quầy |
@@ -77,15 +80,16 @@ laptrinhungdung/
 │   │   ├── Models/                 # Eloquent Models (SoftDeletes, AuditLog, OptionGroups, Loyalty...)
 │   │   └── Services/               # LoyaltyService, PrepaidOrderService, ReportService, CustomerPasswordService, AuditLogService, VietQrService...
 │   ├── database/
-│   │   ├── migrations/             # 24 files migration (nguồn chuẩn schema DB)
+│   │   ├── migrations/             # 25 files migration (nguồn chuẩn schema DB)
 │   │   ├── seed-images/products/   # 15 ảnh sản phẩm mẫu JPEG (600x600)
 │   │   └── seeders/                # DatabaseSeeder, ProductOptionSeeder, SettingSeeder, MenuSuggestionSeeder
 │   ├── public/js/vendor/           # Chart.js 4.4.1 cục bộ (chạy biểu đồ offline không cần CDN)
 │   ├── resources/views/            # Giao diện Blade (admin/* và public/menu.blade.php)
 │   ├── routes/                     # web.php, api.php, console.php
-│   └── tests/                      # 20 Feature test suites + 1 Unit test suite (106 tests)
+│   └── tests/                      # 20 Feature test suites + 1 Unit test suite (110 tests)
 ├── mobile-app/                     # Ứng dụng Khách hàng (Expo / React Native)
 │   ├── src/
+│   │   ├── __tests__/              # 3 Jest unit test suites (CartContext, utils, api interceptor 428)
 │   │   ├── context/                # AuthContext, CartContext, ThemeContext (Light/Dark)
 │   │   ├── navigation/             # RootNavigator, MainTabs
 │   │   ├── screens/                # 14 màn hình (ServerConfig, Login, Home, Menu, Cart, ChangePassword...)
@@ -222,17 +226,20 @@ npx eas build -p android --profile preview
 
 ---
 
-## 7. Kiểm thử Tự động
+## 7. Kiểm thử Tự động & CI
 
 ```bash
-# Kiểm thử toàn bộ Backend (106 tests / 2.048 assertions)
+# Kiểm thử toàn bộ Backend trên MySQL 8 (110 tests / 2.088 assertions)
 cd backend-admin
 php artisan test
 
-# Kiểm tra ESLint cho Mobile App
+# Kiểm tra ESLint và Unit Test Jest cho Mobile App (3 suites / 8 tests)
 cd mobile-app
 npm run lint
+npm test -- --watchAll=false
 ```
+
+- **GitHub Actions CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** Tự động chạy khi `push` hoặc `pull_request` vào `main`, gồm 2 job: `backend` (PHP 8.5 + MySQL 8.0 service có healthcheck + Composer cache) và `mobile` (Node.js LTS + `npm ci` + `npm run lint` + `npm test`). Chi tiết kịch bản kiểm thử thủ công & ánh xạ xem tại [docs/TEST_CASES.md](docs/TEST_CASES.md).
 
 ---
 
@@ -245,7 +252,7 @@ Các giới hạn kỹ thuật hiện tại (xem chi tiết trong [docs/AUDIT.md
   - Quên mật khẩu áp dụng phương án quản trị viên cấp mật khẩu tạm một lần tại quầy (`/project/customers`, chưa tích hợp gửi OTP SMS/Email tự động).
   - Xuất báo cáo sử dụng chuẩn CSV UTF-8 có BOM (mở trực tiếp trong Excel) thay vì sinh file `.xlsx` nhị phân nhằm giữ Backend nhẹ, không cài thêm dependency nặng (`phpoffice/phpspreadsheet`).
 - **Tính năng mở rộng tùy chọn / tiếp theo (Giai đoạn 3.2, 3.3, 3.6):** Chưa có Push Notification (`expo-notifications`), đặt bàn từ Mobile App, và webhook đối soát chuyển khoản tự động (SePay/Casso/payOS).
-- **Kiểm thử tự động & CI:** Mobile App chưa có bộ test Jest / Maestro và repo chưa có workflow GitHub Actions (kế hoạch Giai đoạn 4).
+- **Kiểm thử tự động & CI (đã xử lý ở Giai đoạn 4):** Đã cấu hình `jest-expo` + `@testing-library/react-native` cho `mobile-app` (test `CartContext`, `normalizeServerUrl`, `formatVnd`, `generateIdempotencyKey`, interceptor `428`), thiết lập GitHub Actions `.github/workflows/ci.yml` chạy Backend (PHP 8.5 + MySQL 8.0) & Mobile (`lint` + `jest`), và bổ sung bảng kiểm thử thủ công tại [docs/TEST_CASES.md](docs/TEST_CASES.md). Kịch bản E2E Mobile kiểm thử bằng tay theo bảng test case (không chạy Maestro tự động trên CI).
 
 ## Giấy phép
 

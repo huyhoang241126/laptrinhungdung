@@ -4,6 +4,11 @@ Tài liệu ghi nhận các mốc phát triển chính theo chuẩn [Keep a Chan
 
 ## [Unreleased]
 ### Added
+- **Giai đoạn 4 (CI & Kiểm thử Mobile Jest):**
+  - Thiết lập GitHub Actions CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy trên `push`/`pull_request` vào `main`: job Backend (`PHP 8.5` + service `mysql:8.0` healthcheck + cache Composer + `php artisan test`) và job Mobile (`Node LTS` + `npm ci` + `npm run lint` + `npm test`).
+  - Cấu hình `jest-expo` + `@testing-library/react-native` qua `npx expo install` trong `mobile-app/` và viết 3 unit test suites (8 tests): `CartContext.test.js` (gộp dòng & tính tiền), `utils.test.js` (`normalizeServerUrl`, `formatVnd`, `generateIdempotencyKey`), `apiInterceptor.test.js` (mock axios kiểm tra `428` không đăng xuất vs `401`/`403`).
+  - Bổ sung [docs/TEST_CASES.md](docs/TEST_CASES.md) gồm bảng kịch bản E2E thủ công (để trống cột kết quả thực tế cho nhóm tự điền) và bảng ánh xạ tên hàm test tự động thực tế.
+  - Bổ sung `audit_logs.actor_name` snapshot (giữ nguyên tên người thực hiện khi tài khoản bị xóa), log `option.price_updated` khi sửa phụ phí tùy chọn, và 4 test backend cho POS API trong báo cáo, ranh giới `orders:expire-unpaid`, giữ log khi xóa user và đổi phụ phí tùy chọn (nâng tổng lên **110 tests / 2.088 assertions**).
 - **Giai đoạn 3.5 (Audit Log quản trị bất biến):**
   - Bổ sung ghi nhận nhật ký nguyên tử trong cùng `DB::transaction` cho toàn bộ các thao tác nhạy cảm: đổi giá món (`product.price_updated`), sửa/xóa voucher (`voucher.updated`, `voucher.deleted`), chỉnh điểm thủ công (`customer.points_adjusted`), hoàn tiền (`order.refunded`), khóa/mở khóa khách & nhân viên (`customer.lock_toggled`, `user.lock_toggled`), cấp mật khẩu tạm (`customer.temporary_password_issued`), cập nhật cấu hình ngân hàng / `auto_approve_demo` (`bank_setting.updated`), và xuất báo cáo (`report.exported`).
   - Nâng cấp `AuditLogService` tự động lọc đệ quy các khóa nhạy cảm (`password`, `token`, `hash`, `secret`, `account_no`...) và che bớt số tài khoản (`AuditLogService::maskAccountNumber()`, giữ tối đa 4 chữ số cuối).

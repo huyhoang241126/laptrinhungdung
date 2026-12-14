@@ -136,11 +136,11 @@
 
 ## (d) Độ phủ kiểm thử hiện tại & các phần chưa có test
 
-### 1. Thống kê hiện tại *(Cập nhật sau Giai đoạn 3.5)*
-- **Backend (`backend-admin/tests/`):** 21 file test (**20 Feature + 1 Unit**), tăng từ **100 test / 1.956 assertions** lên **106 test / 2.048 assertions — tất cả đang pass** (bổ sung `Feature/Stage3AuditLogTest.php` và 2 test kiểm tra scope & `expires_at` trong `Stage3ReportsTest.php`):
+### 1. Thống kê hiện tại *(Cập nhật sau Giai đoạn 4)*
+- **Backend (`backend-admin/tests/`):** 21 file test (**20 Feature + 1 Unit**), **110 test / 2.088 assertions — tất cả đang pass** trên MySQL 8.0 (`ltapp_test`):
   - `Unit/CafeCalculatorTest.php`, `Feature/CoffeePosApiTest.php`, `Feature/Stage1SchemaAndSeedTest.php`, `Feature/Stage2ServicesTest.php`, `Feature/Stage2SecurityAndProductionTest.php`, `Feature/Stage3CustomerApiTest.php`, `Feature/Stage3PasswordManagementTest.php`, `Feature/Stage3ReportsTest.php`, `Feature/Stage3AuditLogTest.php`, `Feature/Stage4WebAdminTest.php`, `Feature/StageAProductOptionsTest.php`, `Feature/StageBOrderLifecycleAndPaymentTest.php`, `Feature/StageCLoyaltyCompleteTest.php`, `Feature/StageTrashSoftDeletesTest.php`, `Feature/SecurityAndAdminTest.php`, `Feature/MenuBuilderSuggestionAndDraftTest.php`, `Feature/SizeAndOptionSuggestionTest.php`, `Feature/StaffPosWebTest.php`, `Feature/PublicCounterMenuTest.php`, `Feature/TableQrOverviewTest.php`, `Feature/WebUiSmokeTest.php`.
-- **Mobile (`mobile-app/`):** chỉ có `npm run lint` (`expo lint`), **chưa có** Jest / React Native Testing Library hay E2E (Maestro).
-- **CI/CD:** **chưa có** thư mục `.github/workflows/` để chạy test/lint tự động trên push/PR.
+- **Mobile (`mobile-app/`):** `npm run lint` (`expo lint`) 0 lỗi và **3 Jest test suites / 8 tests PASS** (`CartContext.test.js`, `utils.test.js`, `apiInterceptor.test.js`) dùng `jest-expo` + `@testing-library/react-native`.
+- **CI/CD:** Đã thiết lập `.github/workflows/ci.yml` (Backend PHP 8.5 + MySQL 8.0 & Mobile `lint` + `jest`). Kiểm thử E2E trên máy thật theo dõi qua bảng test case thủ công tại `docs/TEST_CASES.md`.
 
 ### 2. Các nhánh & trường hợp còn hở chưa có test
 1. **Voucher `free_item` khi nâng Size / thêm Topping:** `LoyaltyService::calculateVoucherDiscount` xử lý nhánh món có sẵn trong giỏ (`$hasProductInCart = true`, trừ `freeProduct->price`), nhưng chưa có test khẳng định đúng số tiền chênh lệch phải trả khi khách chọn Size L / thêm Topping cho món tặng (hoặc đặt kèm ghi chú).
@@ -152,7 +152,7 @@
 
 ---
 
-## (e) Danh sách lỗi & rủi ro xếp theo mức độ *(Cập nhật trạng thái sau Giai đoạn 3.5)*
+## (e) Danh sách lỗi & rủi ro xếp theo mức độ *(Cập nhật trạng thái sau Giai đoạn 4)*
 
 | Mã | Mức độ | Vị trí | Mô tả vấn đề | Trạng thái xử lý |
 | :---: | :---: | :--- | :--- | :--- |
@@ -168,7 +168,7 @@
 | **M5** | **Trung bình** | Toàn bộ Web & API thao tác nhạy cảm | Thiếu bảng & giao diện `audit_logs` ghi vết người sửa giá món, chỉnh điểm thủ công, hoàn tiền, khóa tài khoản (ai, khi nào, cũ/mới). | **Đã xử lý** (`6e27d85`, `5891d6c`, `0e7f151`, `e6d53fd`, `7ad1e5d`, `7d41b01` — hoàn thiện bảng & trang `/project/audit-logs` bất biến chỉ Admin, ghi log nguyên tử trong `DB::transaction` cho toàn bộ 9 nhóm thao tác nhạy cảm, che số TK và chặn lộ secret) |
 | **M6** | **Trung bình** | `backend-admin/database/seeders/DatabaseSeeder.php` & `.env.example` | `DatabaseSeeder` bỏ qua `ADMIN_PASSWORD` trong env; `.env.example` ghi `admin123` gây lệch tài liệu. | **Đã xử lý một phần** (`056778c` — sửa `.env.example` thành `Admin@123`; giữ seed mẫu cố định để kịch bản demo nhất quán) |
 | **M7** | **Trung bình** | `README.md`, `HUONG_DAN_DEMO_VA_NOP_BAI.md`, `backend-admin/docs/postman/` | Tài liệu nhắc tới `ltapp*.sql`, ghi sai số test, nhắc top sản phẩm bán chạy; Postman collection còn tên cũ. | **Đã xử lý một phần** (`eeb8148` — cập nhật `README.md` & dọn `.sql`; `HUONG_DAN_DEMO_VA_NOP_BAI.md` cập nhật ở **Giai đoạn 5**) |
-| **M8** | **Trung bình** | `mobile-app/` & `.github/` | Chưa có unit test cho Mobile (`CartContext`, `normalizeServerUrl`, `formatVnd`), chưa có E2E và chưa có GitHub Actions CI. | **Đã xử lý một phần** (`4ea13db`, `8b0bd6a`, `e826a12` — đã thêm 10 test bảo mật backend; Jest, Maestro & GitHub Actions làm ở **Giai đoạn 4**) |
+| **M8** | **Trung bình** | `mobile-app/` & `.github/` | Chưa có unit test cho Mobile (`CartContext`, `normalizeServerUrl`, `formatVnd`), chưa có E2E và chưa có GitHub Actions CI. | **Đã xử lý** (`3587b40`, `dbfaaa9` — đã thêm 3 Jest test suites / 8 tests cho Mobile, GitHub Actions CI `.github/workflows/ci.yml` và bảng E2E thủ công `docs/TEST_CASES.md`) |
 | **L1** | **Thấp** | Root repo | Thiếu `.gitignore` tổng ở thư mục gốc và thiếu `LICENSE` ở gốc repo. | **Đã xử lý** (`056778c` — thêm `.gitignore` và `LICENSE` MIT ở gốc) |
 | **L2** | **Thấp** | `exercise-placeholder.*`, `seed-images/exercises/` | Còn sót 3 file mẫu từ đề tài cũ (*FitLife*) không được code nào dùng tới. | **Đã xử lý** (`4deb049` — đã xóa khỏi repo) |
 | **L3** | **Thấp** | `mobile-app/.claude/`, `AGENTS.md`, `src/theme/ThemeContext.js` | File cấu hình công cụ phụ & file re-export 1 dòng nằm trong repo nguồn. | **Còn mở** *(mức thấp, không ảnh hưởng vận hành/bảo mật)* |
