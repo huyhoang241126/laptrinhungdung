@@ -7,6 +7,7 @@ use App\Http\Requests\Customer\StoreCustomerOrderRequest;
 use App\Http\Resources\Customer\CustomerOrderResource;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Services\IdempotencyService;
 use App\Services\PrepaidOrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class CustomerOrderController extends Controller
 {
     public function __construct(
-        protected PrepaidOrderService $prepaidOrderService
+        protected PrepaidOrderService $prepaidOrderService,
+        protected IdempotencyService $idempotencyService
     ) {}
 
     /**
@@ -27,37 +29,47 @@ class CustomerOrderController extends Controller
 
         /** @var Customer $customer */
         $customer = $request->user();
+        $idempotencyKey = $request->header('Idempotency-Key') ?? $request->header('X-Idempotency-Key');
 
-        $result = $this->prepaidOrderService->createCustomerOrder(
+        return $this->idempotencyService->execute(
             $customer,
-            $validated['qr_token'] ?? null,
-            $validated['items'] ?? [],
-            $validated['customer_voucher_id'] ?? null,
-            (string) ($validated['order_type'] ?? 'dine_in'),
-            (string) ($validated['payment_method'] ?? 'vietqr')
+            $idempotencyKey,
+            'POST /api/customer/orders',
+            $validated,
+            function () use ($request, $customer, $validated): array {
+                $result = $this->prepaidOrderService->createCustomerOrder(
+                    $customer,
+                    $validated['qr_token'] ?? null,
+                    $validated['items'] ?? [],
+                    $validated['customer_voucher_id'] ?? null,
+                    (string) ($validated['order_type'] ?? 'dine_in'),
+                    (string) ($validated['payment_method'] ?? 'vietqr')
+                );
+
+                /** @var Order $order */
+                $order = $result['order'];
+                $orderPayload = (new CustomerOrderResource($order))->resolve($request);
+
+                if ($order->final_amount === 0) {
+                    $message = 'Đặt món đổi thưởng 0đ thành công! Đơn hàng đã chuyển tới quầy pha chế.';
+                } elseif ($order->payment_method === 'pending_cash') {
+                    $message = 'Đặt đơn thành công! Vui lòng thanh toán tiền mặt tại quầy thu ngân.';
+                } else {
+                    $message = 'Tạo đơn hàng thành công. Vui lòng quét mã VietQR để thanh toán.';
+                }
+
+                return [
+                    'message' => $message,
+                    'order' => $orderPayload,
+                    'vietqr' => $result['vietqr'],
+                    'data' => [
+                        'order' => $orderPayload,
+                        'vietqr' => $result['vietqr'],
+                    ],
+                ];
+            },
+            201
         );
-
-        /** @var Order $order */
-        $order = $result['order'];
-        $orderPayload = (new CustomerOrderResource($order))->resolve($request);
-
-        if ($order->final_amount === 0) {
-            $message = 'Đặt món đổi thưởng 0đ thành công! Đơn hàng đã chuyển tới quầy pha chế.';
-        } elseif ($order->payment_method === 'pending_cash') {
-            $message = 'Đặt đơn thành công! Vui lòng thanh toán tiền mặt tại quầy thu ngân.';
-        } else {
-            $message = 'Tạo đơn hàng thành công. Vui lòng quét mã VietQR để thanh toán.';
-        }
-
-        return response()->json([
-            'message' => $message,
-            'order' => $orderPayload,
-            'vietqr' => $result['vietqr'],
-            'data' => [
-                'order' => $orderPayload,
-                'vietqr' => $result['vietqr'],
-            ],
-        ], 201);
     }
 
     /**

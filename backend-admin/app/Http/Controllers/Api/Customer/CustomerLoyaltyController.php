@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Models\CustomerVoucher;
 use App\Models\PointTransaction;
 use App\Models\Voucher;
+use App\Services\IdempotencyService;
 use App\Services\LoyaltyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class CustomerLoyaltyController extends Controller
 {
     public function __construct(
-        protected LoyaltyService $loyaltyService
+        protected LoyaltyService $loyaltyService,
+        protected IdempotencyService $idempotencyService
     ) {}
 
     /**
@@ -47,21 +49,31 @@ class CustomerLoyaltyController extends Controller
     {
         /** @var Customer $customer */
         $customer = $request->user();
+        $idempotencyKey = $request->header('Idempotency-Key') ?? $request->header('X-Idempotency-Key');
 
-        $customerVoucher = $this->loyaltyService->redeemVoucher($customer, $id);
-        $freshCustomer = $customer->fresh();
-        $remainingPoints = (int) $freshCustomer->points;
-        $cvPayload = (new CustomerVoucherResource($customerVoucher))->resolve($request);
+        return $this->idempotencyService->execute(
+            $customer,
+            $idempotencyKey,
+            "POST /api/customer/vouchers/{$id}/redeem",
+            ['voucher_id' => $id],
+            function () use ($request, $customer, $id): array {
+                $customerVoucher = $this->loyaltyService->redeemVoucher($customer, $id);
+                $freshCustomer = $customer->fresh();
+                $remainingPoints = (int) $freshCustomer->points;
+                $cvPayload = (new CustomerVoucherResource($customerVoucher))->resolve($request);
 
-        return response()->json([
-            'message' => 'Đổi điểm nhận voucher thành công!',
-            'customer_voucher' => $cvPayload,
-            'remaining_points' => $remainingPoints,
-            'data' => [
-                'customer_voucher' => $cvPayload,
-                'remaining_points' => $remainingPoints,
-            ],
-        ], 201);
+                return [
+                    'message' => 'Đổi điểm nhận voucher thành công!',
+                    'customer_voucher' => $cvPayload,
+                    'remaining_points' => $remainingPoints,
+                    'data' => [
+                        'customer_voucher' => $cvPayload,
+                        'remaining_points' => $remainingPoints,
+                    ],
+                ];
+            },
+            201
+        );
     }
 
     /**

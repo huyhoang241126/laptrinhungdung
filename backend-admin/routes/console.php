@@ -17,3 +17,8 @@ Schedule::command('orders:expire-unpaid')
 Schedule::command('loyalty:grant-birthday-vouchers')
     ->dailyAt('07:00')
     ->withoutOverlapping();
+
+// Dọn các bản ghi Idempotency-Key đã hết hạn hằng ngày lúc 03:00 sáng
+Schedule::command('idempotency:prune')
+    ->dailyAt('03:00')
+    ->withoutOverlapping();

@@ -769,6 +769,13 @@ paths:
           required: true
           schema:
             type: integer
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Khóa chống đổi trùng voucher khi bấm đúp hoặc retry mạng (khuyến nghị UUID v4)
       responses:
         '201':
           description: Đổi voucher thành công
@@ -779,6 +786,12 @@ paths:
                 remaining_points: 105
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: Trùng Idempotency-Key với payload khác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageErrorResponse'
         '422':
           $ref: '#/components/responses/Unprocessable'
 
@@ -848,6 +861,14 @@ paths:
       tags: [Orders]
       security: [{ bearerAuth: [] }]
       summary: Tạo đơn đặt món mới (Tại bàn hoặc Mang đi, VietQR / Tiền mặt / Voucher 0đ)
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Khóa chống tạo trùng đơn hàng khi mạng chập chờn hoặc bấm đúp (khuyến nghị UUID v4)
       requestBody:
         required: true
         content:
@@ -896,6 +917,12 @@ paths:
       responses:
         '201':
           description: Tạo đơn hàng thành công (trả thêm đối tượng vietqr nếu cần thanh toán chuyển khoản)
+        '409':
+          description: Trùng Idempotency-Key với payload khác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageErrorResponse'
         '422':
           $ref: '#/components/responses/Unprocessable'
 
