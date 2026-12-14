@@ -330,12 +330,17 @@ class Stage3PasswordManagementTest extends TestCase
         $customer->fill(['must_change_password' => true]);
         $this->assertFalse($customer->mustChangePassword());
 
-        // Khách cố gửi must_change_password qua PUT /api/customer/profile -> bị từ chối 403
+        // Khách gửi must_change_password qua PUT /api/customer/profile -> bị bỏ qua (trả 200, không trả 403 gây logout, DB giữ nguyên false)
+        $this->app['auth']->forgetGuards();
         $this->withToken($token)
             ->putJson('/api/customer/profile', [
-                'name' => 'Test Mass Assign',
+                'name' => 'Test Ignore Flag',
                 'must_change_password' => true,
             ])
-            ->assertStatus(403);
+            ->assertStatus(200)
+            ->assertJsonPath('customer.name', 'Test Ignore Flag')
+            ->assertJsonPath('customer.must_change_password', false);
+
+        $this->assertFalse($customer->fresh()->mustChangePassword());
     }
 }

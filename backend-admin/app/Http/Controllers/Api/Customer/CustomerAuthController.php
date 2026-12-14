@@ -220,11 +220,12 @@ class CustomerAuthController extends Controller
 
     /**
      * PUT /api/customer/profile
-     * Bảo mật bắt buộc: Cấm khách tự sửa trường 'points', 'lifetime_points', 'status' hoặc 'must_change_password' (trả 403).
+     * Bảo mật bắt buộc: Cấm khách tự sửa trường 'points', 'lifetime_points' hoặc 'status' (trả 403).
+     * Riêng 'must_change_password' (nếu client vô tình gửi kèm) bị bỏ qua hoàn toàn để không kích hoạt auto-logout 403 ở Mobile.
      */
     public function updateProfile(Request $request): JsonResponse
     {
-        if ($request->hasAny(['points', 'lifetime_points', 'status', 'birthday_voucher_year', 'must_change_password'])) {
+        if ($request->hasAny(['points', 'lifetime_points', 'status', 'birthday_voucher_year'])) {
             return response()->json([
                 'message' => 'Bạn không có quyền tự thay đổi điểm tích lũy hoặc trạng thái tài khoản.',
             ], 403);
