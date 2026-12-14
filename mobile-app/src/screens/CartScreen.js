@@ -153,10 +153,16 @@ export default function CartScreen({ navigation }) {
       (selectedCustomerVoucher?.voucher?.type === 'free_item' &&
         Boolean(selectedCustomerVoucher?.voucher?.free_product)));
 
+  const submittingRef = useRef(false);
   const checkoutAttemptRef = useRef({ signature: '', key: '' });
 
+  // Reset key khi nội dung giỏ hàng, bàn, hình thức hoặc voucher thay đổi
+  useEffect(() => {
+    checkoutAttemptRef.current = { signature: '', key: '' };
+  }, [items, orderType, paymentMethod, selectedCustomerVoucher?.id, activeTable?.qr_token]);
+
   const handlePlaceOrder = async () => {
-    if (submitting) return;
+    if (submittingRef.current || submitting) return;
 
     setErrorMsg(null);
     if (orderType === 'dine_in' && !activeTable?.qr_token) {
@@ -164,6 +170,7 @@ export default function CartScreen({ navigation }) {
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const payload = {
@@ -228,6 +235,7 @@ export default function CartScreen({ navigation }) {
     } catch (err) {
       setErrorMsg(getApiErrorMessage(err, 'Không thể tạo đơn hàng. Vui lòng thử lại.'));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

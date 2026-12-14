@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -34,6 +34,8 @@ export default function RewardsScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [redeemingId, setRedeemingId] = useState(null);
+  const redeemingRef = useRef(false);
+  const redeemAttemptRef = useRef({ voucherId: null, key: '' });
 
   const loadRewards = useCallback(async ({ isRefresh = false } = {}) => {
     if (isRefresh) {
@@ -63,14 +65,22 @@ export default function RewardsScreen({ navigation }) {
   );
 
   const handleRedeem = (voucher) => {
-    if (redeemingId !== null) return;
-    const idempotencyKey = generateIdempotencyKey();
+    if (redeemingRef.current || redeemingId !== null) return;
+
+    if (redeemAttemptRef.current.voucherId !== voucher.id || !redeemAttemptRef.current.key) {
+      redeemAttemptRef.current = {
+        voucherId: voucher.id,
+        key: generateIdempotencyKey(),
+      };
+    }
 
     confirmAction({
       title: 'Xác nhận Đổi điểm',
       message: `Dùng ${voucher.points_required} điểm để đổi ưu đãi "${voucher.name}"?`,
       confirmText: 'Đổi ngay',
       onConfirm: async () => {
+        if (redeemingRef.current) return;
+        redeemingRef.current = true;
         setRedeemingId(voucher.id);
         try {
           await api.post(
@@ -78,10 +88,11 @@ export default function RewardsScreen({ navigation }) {
             {},
             {
               headers: {
-                'Idempotency-Key': idempotencyKey,
+                'Idempotency-Key': redeemAttemptRef.current.key,
               },
             }
           );
+          redeemAttemptRef.current = { voucherId: null, key: '' };
           await loadRewards({ isRefresh: true });
           notifyMessage('Đổi quà thành công!', 'Voucher đã được thêm vào Ví của bạn.');
           setSubTab('wallet');
@@ -89,6 +100,7 @@ export default function RewardsScreen({ navigation }) {
         } catch (err) {
           notifyMessage('Không thể đổi quà', getApiErrorMessage(err));
         } finally {
+          redeemingRef.current = false;
           setRedeemingId(null);
         }
       },
