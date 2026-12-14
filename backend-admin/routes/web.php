@@ -178,6 +178,7 @@ Route::prefix('project')->group(function () {
             Route::post('/loyalty-settings', [CustomerController::class, 'updateLoyaltySettings'])->name('loyalty-settings');
             Route::get('/{id}/points', [CustomerController::class, 'points'])->whereNumber('id')->name('points');
             Route::put('/{id}', [CustomerController::class, 'update'])->whereNumber('id')->name('update');
+            Route::post('/{id}/temporary-password', [CustomerController::class, 'issueTemporaryPassword'])->whereNumber('id')->name('temporary-password');
             Route::post('/{id}/toggle-lock', [CustomerController::class, 'toggleLock'])->whereNumber('id')->name('toggle-lock');
             Route::delete('/{id}', [CustomerController::class, 'destroy'])->whereNumber('id')->name('destroy');
         });

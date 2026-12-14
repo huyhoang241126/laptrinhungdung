@@ -143,6 +143,9 @@
                                     @if($c->status === 'locked')
                                         <span class="badge bg-danger-subtle text-danger mt-1">Đã khóa</span>
                                     @endif
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning mt-1 {{ $c->must_change_password ? '' : 'd-none' }}" data-must-change-badge="{{ $c->id }}">
+                                        Cần đổi MK
+                                    </span>
                                 </td>
                                 <td style="min-width: 340px;">
                                     <form method="POST" action="{{ route('admin.customers.update', $c->id) }}" class="d-flex flex-column gap-2">
@@ -166,6 +169,17 @@
                                         <a href="{{ route('admin.customers.points', $c->id) }}" class="btn btn-sm btn-outline-dark text-nowrap" title="Xem sổ cái lịch sử điểm">
                                             Lịch sử điểm
                                         </a>
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-secondary text-nowrap js-issue-temp-password"
+                                            data-url="{{ route('admin.customers.temporary-password', $c->id) }}"
+                                            data-customer-id="{{ $c->id }}"
+                                            data-customer-name="{{ $c->name }}"
+                                            data-customer-phone="{{ $c->phone }}"
+                                            title="Cấp mật khẩu tạm một lần"
+                                        >
+                                            <i class="bi bi-key me-1"></i>Cấp MK tạm
+                                        </button>
                                         <form method="POST" action="{{ route('admin.customers.toggle-lock', $c->id) }}" class="m-0">
                                             @csrf
                                             <button type="submit" class="btn btn-sm {{ $c->status === 'locked' ? 'btn-outline-success' : 'btn-outline-warning text-dark' }}" title="{{ $c->status === 'locked' ? 'Mở khóa tài khoản' : 'Khóa tài khoản' }}">
@@ -194,4 +208,116 @@
         </div>
     </div>
 </div>
+
+<!-- Modal hiển thị Mật khẩu tạm 1 lần duy nhất -->
+<div class="modal fade" id="temporaryPasswordModal" data-bs-backdrop="static" tabindex="-1" aria-labelledby="temporaryPasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning-subtle">
+                <h5 class="modal-title fw-bold" id="temporaryPasswordModalLabel">
+                    <i class="bi bi-key-fill me-2 text-warning-emphasis"></i>Mật khẩu tạm (hiển thị 1 lần)
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">
+                    Khách hàng: <strong id="tempPwdCustomerName">-</strong> (<code id="tempPwdCustomerPhone">-</code>)
+                </p>
+                <div class="p-3 rounded-3 border bg-body-secondary d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <code id="tempPwdValue" class="fs-4 fw-bold text-primary user-select-all">--------</code>
+                    <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" id="copyTempPwdBtn">
+                        <i class="bi bi-clipboard me-1"></i>Sao chép
+                    </button>
+                </div>
+                <div class="alert alert-danger small mb-0">
+                    <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                    <strong>Lưu ý bảo mật:</strong> Mật khẩu tạm chỉ hiển thị <strong>MỘT LẦN DUY NHẤT</strong>. Khi đóng hộp thoại hoặc tải lại trang sẽ không thể xem lại; mọi thiết bị của khách đã bị đăng xuất và khách bắt buộc phải đổi mật khẩu ngay sau khi đăng nhập.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-dark" data-bs-dismiss="modal">Đã gửi cho khách &amp; Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+<script>
+    (function () {
+        var modalEl = document.getElementById('temporaryPasswordModal');
+        if (!modalEl || typeof bootstrap === 'undefined') return;
+
+        var modal = new bootstrap.Modal(modalEl);
+        var nameEl = document.getElementById('tempPwdCustomerName');
+        var phoneEl = document.getElementById('tempPwdCustomerPhone');
+        var valueEl = document.getElementById('tempPwdValue');
+        var copyBtn = document.getElementById('copyTempPwdBtn');
+        var csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            if (valueEl) valueEl.textContent = '--------';
+            if (nameEl) nameEl.textContent = '-';
+            if (phoneEl) phoneEl.textContent = '-';
+            if (copyBtn) copyBtn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Sao chép';
+        });
+
+        if (copyBtn) {
+            copyBtn.addEventListener('click', function () {
+                var pwd = valueEl ? valueEl.textContent.trim() : '';
+                if (!pwd || pwd === '--------') return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(pwd).then(function () {
+                        copyBtn.innerHTML = '<i class="bi bi-check2 me-1"></i>Đã sao chép';
+                    });
+                }
+            });
+        }
+
+        document.querySelectorAll('.js-issue-temp-password').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+                var url = btn.getAttribute('data-url');
+                var customerId = btn.getAttribute('data-customer-id');
+                var customerName = btn.getAttribute('data-customer-name') || '';
+                var customerPhone = btn.getAttribute('data-customer-phone') || '';
+
+                var ok = window.confirm(
+                    'Cấp mật khẩu tạm mới cho "' + customerName + '" (' + customerPhone + ')?\n' +
+                    'Toàn bộ thiết bị đang đăng nhập của khách sẽ bị đăng xuất và khách buộc phải đổi mật khẩu sau khi đăng nhập.'
+                );
+                if (!ok) return;
+
+                btn.disabled = true;
+                try {
+                    var res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    var data = await res.json();
+                    if (!res.ok || !data.temporary_password) {
+                        window.alert(data.message || 'Không thể cấp mật khẩu tạm lúc này.');
+                        return;
+                    }
+
+                    if (nameEl) nameEl.textContent = data.customer_name || customerName;
+                    if (phoneEl) phoneEl.textContent = data.customer_phone || customerPhone;
+                    if (valueEl) valueEl.textContent = data.temporary_password;
+
+                    var badge = document.querySelector('[data-must-change-badge="' + customerId + '"]');
+                    if (badge) badge.classList.remove('d-none');
+
+                    modal.show();
+                } catch (err) {
+                    window.alert('Lỗi kết nối máy chủ khi cấp mật khẩu tạm.');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+    })();
+</script>
 @endsection

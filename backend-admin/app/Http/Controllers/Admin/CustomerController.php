@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\PointTransaction;
 use App\Models\Setting;
+use App\Services\CustomerPasswordService;
 use App\Services\LoyaltyService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,7 +18,8 @@ use Illuminate\View\View;
 class CustomerController extends Controller
 {
     public function __construct(
-        protected LoyaltyService $loyaltyService
+        protected LoyaltyService $loyaltyService,
+        protected CustomerPasswordService $passwordService,
     ) {}
 
     public function index(Request $request): View
@@ -215,6 +218,33 @@ class CustomerController extends Controller
         }
 
         return back()->with('success', $msg);
+    }
+
+    /**
+     * POST /project/customers/{id}/temporary-password — Admin cấp mật khẩu tạm một lần cho khách.
+     * Mật khẩu tạm KHÔNG ghi vào log, KHÔNG ghi vào audit_logs và KHÔNG lưu vào session flash.
+     */
+    public function issueTemporaryPassword(Request $request, int $id): JsonResponse
+    {
+        $customer = Customer::findOrFail($id);
+        $admin = $request->user();
+
+        $temporaryPassword = $this->passwordService->issueTemporaryPassword(
+            customer: $customer,
+            admin: $admin,
+            ipAddress: $request->ip(),
+        );
+
+        return response()
+            ->json([
+                'message' => "Đã cấp mật khẩu tạm mới cho khách hàng \"{$customer->name}\".",
+                'customer_id' => $customer->id,
+                'customer_name' => $customer->name,
+                'customer_phone' => $customer->phone,
+                'temporary_password' => $temporaryPassword,
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache');
     }
 
     /**
