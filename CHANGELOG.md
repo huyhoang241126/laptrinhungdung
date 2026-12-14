@@ -4,9 +4,18 @@ Tài liệu ghi nhận các mốc phát triển chính theo chuẩn [Keep a Chan
 
 ## [Unreleased]
 ### Added
-- Báo cáo kiểm toán bảo mật & đối chiếu hệ thống tại `docs/AUDIT.md`.
-- Bộ tài liệu thiết kế chuẩn Mermaid (`docs/ERD.md`, `docs/USE_CASES.md`, `docs/SEQUENCES.md`, `docs/ARCHITECTURE.md`, `docs/PERMISSIONS.md`) và đặc tả `docs/openapi.yaml`.
-- Quy chuẩn repository: `LICENSE` (MIT), `.gitignore` tổng, `CHANGELOG.md`, `docs/screenshots/README.md`, `docs/legacy-sql/README.md` và cập nhật `.env.example`.
+- **Giai đoạn 0 & 1:** Báo cáo kiểm toán `docs/AUDIT.md`, bộ sơ đồ Mermaid (`docs/ERD.md`, `docs/USE_CASES.md`, `docs/SEQUENCES.md`, `docs/ARCHITECTURE.md`, `docs/PERMISSIONS.md`), đặc tả `docs/openapi.yaml`, `LICENSE` (MIT), `.gitignore` tổng, `docs/screenshots/README.md`, `docs/legacy-sql/README.md`.
+- **Giai đoạn 2 (Bảo mật & Production):**
+  - Giới hạn tần suất (`throttle`) cho `/api/customer/login`, `/api/customer/register`, `/api/auth/login`, `redeem`, `confirm-transfer`, `POST /api/customer/orders` và hỗ trợ `TRUSTED_PROXIES` (`config/trustedproxy.php`).
+  - Đặt thời hạn Sanctum Bearer Token (`SANCTUM_EXPIRATION=10080` — 7 ngày) và publish `config/cors.php` (`CORS_ALLOWED_ORIGINS`).
+  - Cơ chế `Idempotency-Key` lưu bảng `customer_idempotency_keys` (chỉ lưu phản hồi `2xx`, giải phóng key khi lỗi `4xx/5xx`, dọn định kỳ lúc 03:00 bằng `idempotency:prune`), đồng bộ gửi UUID từ Mobile (`CartScreen`, `RewardsScreen`) và giữ nguyên khi retry.
+  - Tạo `mobile-app/app.config.js` & cập nhật `eas.json` theo `APP_VARIANT` (tắt `usesCleartextTraffic` ở `production`, giữ `true` ở `preview`/`development`), ẩn/hiện tài khoản demo theo `EXPO_PUBLIC_SHOW_DEMO_LOGIN` và `CAFE_SHOW_DEMO_LOGIN`.
+  - Bổ sung `.env.example` ở gốc, `app.healthcheck` (`/up`), bộ test `Stage2SecurityAndProductionTest` (10 tests).
+
+### Changed / Fixed
+- `DashboardController` loại bỏ tường minh các đơn `payment_status = 'refunded'` khỏi KPI hôm nay và biểu đồ 7 ngày.
+- Hiển thị banner cảnh báo toàn Web Portal (`admin/layouts/app.blade.php`) khi `auto_approve_demo = true`.
+- Sửa `db.healthcheck` trong `docker-compose.yml` dùng đúng `$MYSQL_USER` / `$MYSQL_PASSWORD` và bổ sung `.gitattributes` chuẩn hóa LF (`* text=auto eol=lf`).
 
 ### Removed
 - Dọn các file placeholder thừa từ đề tài cũ (`exercise-placeholder.svg`, `exercise-placeholder.png`, `seed-images/exercises/.gitkeep`).

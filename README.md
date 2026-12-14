@@ -5,7 +5,7 @@
 ![Expo](https://img.shields.io/badge/Expo_SDK-~58-000020?logo=expo&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Backend Tests](https://img.shields.io/badge/Backend_Tests-79_passing-2EA44F)
+![Backend Tests](https://img.shields.io/badge/Backend_Tests-89_passing-2EA44F)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm **Web Quản trị, Bán tại quầy POS & Màn hình Pha chế Real-time (Laravel 13)**, **Mobile App Khách hàng (React Native / Expo SDK 58)** và **đóng gói Docker Compose**, hỗ trợ khép kín quy trình: **Khách hàng quét QR bàn (hoặc chọn Mang đi) đặt món trả trước (VietQR chuẩn Napas / Tiền mặt / Voucher 0đ) • Tùy chọn Size/Đường/Đá/Topping chốt snapshot • Tích điểm & Hạng thành viên Loyalty • Màn hình Kanban Pha chế Real-time & In Bill nhiệt 80mm / Tem dán ly 50x30mm**.
@@ -166,7 +166,7 @@ Tại thư mục gốc dự án (`laptrinhungdung/`):
 # Chạy demo ngay với 1 lệnh sau khi clone (tự build PHP-Apache :8000 + MySQL 8.0 :3307 -> migrate -> seed -> scheduler)
 docker compose up -d --build
 
-# Khi triển khai thật: sao chép .env.example ở gốc -> .env và đổi toàn bộ mật khẩu, APP_KEY, CAFE_SHOW_DEMO_LOGIN=false
+# Khi triển khai thật: sao chép .env.example ở gốc -> .env và đổi toàn bộ mật khẩu, APP_KEY, CAFE_SHOW_DEMO_LOGIN=false (đặt TRUSTED_PROXIES=* nếu chạy sau tunnel/reverse proxy)
 cp .env.example .env
 
 # Xem log khởi chạy & kiểm tra Scheduler
@@ -214,7 +214,7 @@ npx eas build -p android --profile preview
 ## 7. Kiểm thử Tự động
 
 ```bash
-# Kiểm thử toàn bộ Backend (79 tests / 1.678 assertions)
+# Kiểm thử toàn bộ Backend (89 tests / 1.777 assertions)
 cd backend-admin
 php artisan test
 
