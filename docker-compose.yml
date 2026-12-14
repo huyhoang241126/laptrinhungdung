@@ -2,6 +2,8 @@ services:
   db:
     image: mysql:8.0
     restart: unless-stopped
+    # Lưu ý: các giá trị fallback bên dưới chỉ dùng để demo/chạy nhanh sau khi git clone.
+    # Khi triển khai thật, copy .env.example thành .env ở gốc và đổi toàn bộ mật khẩu + APP_KEY.
     command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secret}
@@ -14,7 +16,7 @@ services:
       # Khởi tạo database trống để container app tự chạy php artisan migrate --force và db:seed --force
       - coffee_dbdata:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "coffee", "-pcoffee_secret"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\""]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -30,12 +32,12 @@ services:
         condition: service_healthy
     ports:
       - "${APP_PORT:-8000}:80"
-    # Image không chứa file .env: APP_KEY và DB_* được nạp trực tiếp qua environment với giá trị mặc định an toàn
+    # Image không chứa file .env: các biến cấu hình nạp trực tiếp từ environment / .env gốc
     environment:
       APP_NAME: "Coffee Shop QR POS"
-      APP_ENV: production
+      APP_ENV: ${APP_ENV:-production}
       APP_KEY: ${APP_KEY:-base64:gIVkZhhDThzNeH4Sniz/sQ7SaZAkf+cvGj0aMy/Hyto=}
-      APP_DEBUG: "false"
+      APP_DEBUG: ${APP_DEBUG:-false}
       APP_URL: ${APP_URL:-http://127.0.0.1:8000}
       LOG_CHANNEL: stderr
       LOG_LEVEL: warning
@@ -48,10 +50,18 @@ services:
       SESSION_DRIVER: file
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
+      SANCTUM_EXPIRATION: ${SANCTUM_EXPIRATION:-10080}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
+      CAFE_SHOW_DEMO_LOGIN: ${CAFE_SHOW_DEMO_LOGIN:-true}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/up') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     volumes:
       - coffee_storage:/var/www/html/storage/app/public
 
 volumes:
   coffee_dbdata:
   coffee_storage:
-

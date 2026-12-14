@@ -163,8 +163,11 @@ laptrinhungdung/
 Tại thư mục gốc dự án (`laptrinhungdung/`):
 
 ```bash
-# Tự động build PHP-Apache (:8000), MySQL 8.0 (:3307), khởi tạo DB trống -> migrate -> db:seed & chạy Scheduler
+# Chạy demo ngay với 1 lệnh sau khi clone (tự build PHP-Apache :8000 + MySQL 8.0 :3307 -> migrate -> seed -> scheduler)
 docker compose up -d --build
+
+# Khi triển khai thật: sao chép .env.example ở gốc -> .env và đổi toàn bộ mật khẩu, APP_KEY, CAFE_SHOW_DEMO_LOGIN=false
+cp .env.example .env
 
 # Xem log khởi chạy & kiểm tra Scheduler
 docker compose logs -f app
@@ -196,6 +199,10 @@ npx expo start -c
 
 ### Build file `.apk` Android (EAS Build)
 
+`mobile-app/app.config.js` điều khiển cấu hình theo biến `APP_VARIANT` (khai báo sẵn trong `mobile-app/eas.json`):
+- Profile **`preview`** (`APP_VARIANT=preview`, `EXPO_PUBLIC_SHOW_DEMO_LOGIN=true`): giữ `usesCleartextTraffic: true` để `.apk` demo kết nối trực tiếp HTTP IP LAN (`http://192.168.x.x:8000`) và hiện nút điền nhanh tài khoản mẫu.
+- Profile **`production`** (`APP_VARIANT=production`, `EXPO_PUBLIC_SHOW_DEMO_LOGIN=false`): tắt `usesCleartextTraffic` (bắt buộc HTTPS) và ẩn nút điền nhanh tài khoản mẫu.
+
 ```bash
 cd mobile-app
 npx eas-cli@latest login
@@ -221,7 +228,7 @@ npm run lint
 ## 8. Hạn chế đã biết & Hướng phát triển
 
 Các giới hạn kỹ thuật hiện tại (xem chi tiết trong [docs/AUDIT.md](docs/AUDIT.md)):
-- **Bảo mật & vận hành:** Một số API xác thực/đặt đơn chưa có `throttle` và `Idempotency-Key`; Sanctum token chưa đặt `expiration`; nút điền nhanh tài khoản demo trên App và `usesCleartextTraffic` chưa tách riêng theo môi trường build (sẽ khắc phục ở Giai đoạn 2).
+- **Bảo mật & vận hành (đã xử lý ở Giai đoạn 2):** Đã gắn `throttle` cho auth/orders/redeem/confirm-transfer, đặt `SANCTUM_EXPIRATION=10080` (7 ngày), thêm `Idempotency-Key` cho `POST /api/customer/orders` & `redeem`, tách `APP_VARIANT` (`preview` vs `production`) cho `usesCleartextTraffic`, ẩn/hiện tài khoản demo qua biến cấu hình và thêm cảnh báo toàn Web Portal khi bật `auto_approve_demo`.
 - **Tính năng mở rộng:** Chưa có luồng quên mật khẩu & thu hồi token thiết bị khác khi đổi mật khẩu; chưa có Push Notification (`expo-notifications`), đặt bàn từ Mobile App, báo cáo doanh thu lọc khoảng ngày + top món + xuất CSV/Excel, nhật ký thao tác `audit_logs`, và webhook đối soát chuyển khoản tự động (SePay/Casso/payOS) — sẽ bổ sung lần lượt ở Giai đoạn 3.
 - **Kiểm thử tự động & CI:** Mobile App chưa có bộ test Jest / Maestro và repo chưa có workflow GitHub Actions (kế hoạch Giai đoạn 4).
 
