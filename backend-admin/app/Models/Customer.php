@@ -16,8 +16,8 @@ class Customer extends Authenticatable
     protected $table = 'customers';
 
     /**
-     * Không đưa 'points' và 'lifetime_points' vào $fillable để bắt buộc mọi thay đổi điểm
-     * phải đi qua hàm duy nhất LoyaltyService::applyPointDelta() và ghi nhận point_transactions.
+     * Không đưa 'points', 'lifetime_points' và 'must_change_password' vào $fillable để bắt buộc mọi thay đổi điểm
+     * đi qua LoyaltyService::applyPointDelta() và mọi thay đổi cờ buộc đổi mật khẩu đi qua CustomerPasswordService.
      */
     protected $fillable = [
         'name',
@@ -40,6 +40,7 @@ class Customer extends Authenticatable
             'points' => 'integer',
             'lifetime_points' => 'integer',
             'status' => 'string',
+            'must_change_password' => 'boolean',
         ];
     }
 
@@ -74,6 +75,11 @@ class Customer extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'active' && ! $this->trashed();
+    }
+
+    public function mustChangePassword(): bool
+    {
+        return (bool) $this->must_change_password;
     }
 
     public function orders(): HasMany

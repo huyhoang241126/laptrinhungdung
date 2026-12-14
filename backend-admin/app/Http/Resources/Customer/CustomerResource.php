@@ -22,6 +22,7 @@ class CustomerResource extends JsonResource
             'lifetime_points' => $lifetimePoints,
             'tier' => $tierInfo,
             'status' => $this->status,
+            'must_change_password' => (bool) $this->must_change_password,
             'unused_vouchers_count' => $this->when(
                 isset($this->unused_vouchers_count),
                 fn () => (int) $this->unused_vouchers_count
