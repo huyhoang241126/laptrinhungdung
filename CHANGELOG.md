@@ -4,9 +4,14 @@ Tài liệu ghi nhận các mốc phát triển chính theo chuẩn [Keep a Chan
 
 ## [Unreleased]
 ### Added
+- **Giai đoạn 3.5 (Audit Log quản trị bất biến):**
+  - Bổ sung ghi nhận nhật ký nguyên tử trong cùng `DB::transaction` cho toàn bộ các thao tác nhạy cảm: đổi giá món (`product.price_updated`), sửa/xóa voucher (`voucher.updated`, `voucher.deleted`), chỉnh điểm thủ công (`customer.points_adjusted`), hoàn tiền (`order.refunded`), khóa/mở khóa khách & nhân viên (`customer.lock_toggled`, `user.lock_toggled`), cấp mật khẩu tạm (`customer.temporary_password_issued`), cập nhật cấu hình ngân hàng / `auto_approve_demo` (`bank_setting.updated`), và xuất báo cáo (`report.exported`).
+  - Nâng cấp `AuditLogService` tự động lọc đệ quy các khóa nhạy cảm (`password`, `token`, `hash`, `secret`, `account_no`...) và che bớt số tài khoản (`AuditLogService::maskAccountNumber()`, giữ tối đa 4 chữ số cuối).
+  - Xây dựng trang xem nhật ký chỉ đọc `/project/audit-logs` (`AuditLogController`, chỉ `admin`, `staff` nhận `403`, không có route/nút sửa hoặc xóa): lọc theo khoảng ngày (`Asia/Ho_Chi_Minh`), hành động, người thực hiện và phân trang 20 bản ghi/trang kèm hiển thị giá trị cũ/mới tiếng Việt dễ đọc.
+  - Bổ sung bộ kiểm thử `Stage3AuditLogTest` (4 tests / 71 assertions) và siết `Order::scopeRevenueEligible()` chỉ tính đơn `payment_status = 'paid'` & `status != 'cancelled'` (cùng test chân trị trạng thái + xác minh `expires_at` ISO 8601 `+07:00`).
 - **Giai đoạn 3.4 (Báo cáo Quản trị & Xuất CSV an toàn):**
   - Chuẩn hóa múi giờ ứng dụng mặc định sang `Asia/Ho_Chi_Minh` (`APP_TIMEZONE` trong `config/app.php`, `.env.example`, `docker-compose.yml`), thêm chỉ mục báo cáo cho `orders` (`idx_orders_report_filter`) và `order_items` (`idx_order_items_order_product`).
-  - Thống nhất định nghĩa doanh thu giữa Dashboard và Báo cáo qua `Order::scopeRevenueEligible()` (chỉ tính đơn `paid` hoặc `completed`, loại trừ `unpaid`, `pending_verification`, `cancelled`, `refunded`; dùng tổng tiền snapshot đã lưu trên đơn).
+  - Thống nhất định nghĩa doanh thu giữa Dashboard và Báo cáo qua `Order::scopeRevenueEligible()` (chỉ tính đơn `payment_status = 'paid'` và `status != 'cancelled'`, loại trừ `unpaid`, `pending_verification`, `cancelled`, `refunded`; dùng tổng tiền snapshot đã lưu trên đơn).
   - Xây dựng trang `/project/reports` (`ReportController`, `ReportFilterRequest`, `ReportService`, chỉ `admin`, `staff` nhận `403`): lọc khoảng ngày tối đa 366 ngày, phương thức thanh toán, loại đơn; thống kê KPI, Top món bán chạy (giữ cả món đã xóa mềm `SoftDeletes`), doanh thu theo ngày và theo khung giờ `00:00`–`23:00` bằng SQL `GROUP BY` theo múi giờ `Asia/Ho_Chi_Minh`.
   - Đóng gói Chart.js `4.4.1` cục bộ tại `backend-admin/public/js/vendor/chart.umd.min.js` phục vụ biểu đồ offline trên cả Dashboard và `/project/reports`.
   - Xuất báo cáo CSV UTF-8 có BOM (`GET /project/reports/export`), chống CSV injection cho các ô bắt đầu bằng `=`, `+`, `-`, `@`, `\t`, `\r` và tự động ghi vết vào `audit_logs` (`action = report.exported`).

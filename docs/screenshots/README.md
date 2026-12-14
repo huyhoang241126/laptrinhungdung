@@ -12,6 +12,7 @@ Thư mục `docs/screenshots/` dùng để lưu ảnh chụp màn hình thực t
 | `mobile-loyalty-rewards.png` | Mobile — `HomeScreen` / `RewardsScreen` | Hạng thành viên (Đồng/Bạc/Vàng), đổi Voucher & lịch sử điểm |
 | `web-dashboard.png` | Web Admin — `/project/dashboard` | KPI hôm nay & biểu đồ doanh thu 7 ngày (Chart.js cục bộ) |
 | `web-reports.png` | Web Admin — `/project/reports` | Bộ lọc khoảng ngày/thanh toán/loại đơn, 4 KPI, 3 biểu đồ Chart.js offline, Top món & nút Xuất CSV |
+| `web-audit-logs.png` | Web Admin — `/project/audit-logs` | Nhật ký hệ thống chỉ đọc, bộ lọc hành động/ngày/người thực hiện & giá trị cũ/mới |
 | `web-pos-counter.png` | Web Staff/Admin — `/project/pos` | Màn hình bán tại quầy & tính tiền thối / VietQR |
 | `web-barista-kanban.png` | Web Staff/Admin — `/project/barista` | 4 cột Kanban real-time kèm tùy chọn món & nút xác nhận/hoàn tiền |
 | `web-tables-orders.png` | Web Staff/Admin — `/project/tables` | Sơ đồ bàn QR & Modal "Xem món" hiển thị thời gian chờ |
