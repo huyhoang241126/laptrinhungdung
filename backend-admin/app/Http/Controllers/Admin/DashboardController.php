@@ -16,8 +16,9 @@ class DashboardController extends Controller
     {
         $today = now()->toDateString();
 
-        // Bao gồm cả đơn trả trước đã paid lẫn đơn tại bàn đã completed
+        // Bao gồm cả đơn trả trước đã paid lẫn đơn tại bàn đã completed, loại bỏ đơn đã hủy hoặc hoàn tiền
         $paidTodayQuery = Order::where('status', '!=', 'cancelled')
+            ->where('payment_status', '!=', 'refunded')
             ->whereDate('order_date', $today)
             ->where(function ($q) {
                 $q->where('payment_status', 'paid')
@@ -56,6 +57,7 @@ class DashboardController extends Controller
             $chartLabels[] = $date->format('d/m');
 
             $dayPaidQuery = Order::where('status', '!=', 'cancelled')
+                ->where('payment_status', '!=', 'refunded')
                 ->whereDate('order_date', $dateStr)
                 ->where(function ($q) {
                     $q->where('payment_status', 'paid')

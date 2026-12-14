@@ -150,6 +150,11 @@
             'customers' => \App\Models\Customer::onlyTrashed()->count(),
         ] : [];
         $trashTotal = array_sum($trashCounts);
+        try {
+            $isDemoAutoApprove = \App\Models\BankSetting::where('auto_approve_demo', true)->exists();
+        } catch (\Throwable $e) {
+            $isDemoAutoApprove = false;
+        }
     @endphp
     <nav class="navbar navbar-expand-xl navbar-dark coffee-navbar sticky-top shadow-sm">
         <div class="container-fluid px-3 px-xxl-4">
@@ -273,6 +278,20 @@
     </nav>
 
     <main class="container-xxl py-4 flex-grow-1">
+        @if($isDemoAutoApprove)
+            <div class="alert alert-warning border-warning shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+                <div>
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <strong>CẢNH BÁO CHẾ ĐỘ DEMO:</strong> Hệ thống đang bật <em>Tự động duyệt thanh toán VietQR</em>. Khách bấm &ldquo;Tôi đã chuyển khoản&rdquo; sẽ được duyệt đơn &amp; cộng điểm ngay mà không cần thu ngân đối soát.
+                </div>
+                @if($isAdmin)
+                    <a href="{{ route('admin.bank-settings.edit') }}" class="btn btn-sm btn-warning fw-semibold border-dark-subtle">
+                        Tắt trong Cấu hình VietQR
+                    </a>
+                @endif
+            </div>
+        @endif
+
         @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
                 <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
