@@ -1,0 +1,978 @@
+openapi: 3.0.3
+info:
+  title: Coffee Shop QR POS & Loyalty — Customer Mobile API
+  version: 2.1.0
+  description: |
+    Đặc tả OpenAPI 3 cho phân hệ Khách hàng Mobile App (`/api/ping` và `/api/customer/*`).
+    Toàn bộ tính giá món, phụ phí tùy chọn, giảm giá voucher và điểm tích lũy được tính ở Backend Laravel.
+servers:
+  - url: http://127.0.0.1:8000/api
+    description: Local / Docker Compose mặc định
+  - url: http://{server_ip}:8000/api
+    description: Máy chủ LAN Dynamic-IP
+    variables:
+      server_ip:
+        default: 192.168.1.10
+
+tags:
+  - name: System
+    description: Kiểm tra kết nối máy chủ
+  - name: Auth & Profile
+    description: Đăng ký, đăng nhập, đăng xuất và hồ sơ thành viên
+  - name: Catalog & Table QR
+    description: Xác thực QR bàn, danh mục và thực đơn kèm tùy chọn động
+  - name: Loyalty & Vouchers
+    description: Kho voucher, đổi điểm và sổ cái giao dịch điểm
+  - name: Orders
+    description: Đặt món trả trước (VietQR / Tiền mặt / 0đ), báo chuyển khoản, theo dõi và hủy đơn
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+
+  schemas:
+    ValidationErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Dữ liệu không hợp lệ.
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            phone:
+              - Số điện thoại này đã được đăng ký tài khoản thành viên.
+
+    MessageErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Bạn không có quyền xem đơn hàng của khách hàng khác.
+
+    TierInfo:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [bronze, silver, gold]
+          example: silver
+        name:
+          type: string
+          example: Bạc
+        multiplier:
+          type: number
+          example: 1.2
+        lifetime_points:
+          type: integer
+          example: 120
+        current_tier_min:
+          type: integer
+          example: 100
+        next_tier_name:
+          type: string
+          nullable: true
+          example: Vàng
+        next_tier_min:
+          type: integer
+          nullable: true
+          example: 300
+        points_to_next_tier:
+          type: integer
+          example: 180
+        progress_percent:
+          type: integer
+          example: 10
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Nguyễn Minh Anh
+        phone:
+          type: string
+          example: "0912345678"
+        birthday:
+          type: string
+          format: date
+          nullable: true
+          example: "2002-08-15"
+        points:
+          type: integer
+          example: 120
+        lifetime_points:
+          type: integer
+          example: 120
+        tier:
+          $ref: '#/components/schemas/TierInfo'
+        status:
+          type: string
+          enum: [active, locked]
+          example: active
+        unused_vouchers_count:
+          type: integer
+          nullable: true
+          example: 1
+        created_at:
+          type: string
+          format: date-time
+
+    ProductOption:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 2
+        group_id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Size L
+        extra_price:
+          type: integer
+          example: 7000
+        is_default:
+          type: boolean
+          example: false
+        is_active:
+          type: boolean
+          example: true
+        sort_order:
+          type: integer
+          example: 2
+
+    ProductOptionGroup:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        product_id:
+          type: integer
+          example: 4
+        name:
+          type: string
+          example: Chọn Size
+        type:
+          type: string
+          enum: [single, multiple]
+          example: single
+        is_required:
+          type: boolean
+          example: true
+        min_select:
+          type: integer
+          example: 1
+        max_select:
+          type: integer
+          example: 1
+        sort_order:
+          type: integer
+          example: 1
+        is_active:
+          type: boolean
+          example: true
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductOption'
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 4
+        category_id:
+          type: integer
+          example: 1
+        category_name:
+          type: string
+          example: Cà phê
+        name:
+          type: string
+          example: Cold Brew cam sả
+        description:
+          type: string
+          nullable: true
+          example: Cà phê ủ lạnh 16 giờ thanh mát, điểm hương cam vàng tươi và sả đập dập.
+        price:
+          type: integer
+          example: 45000
+        status:
+          type: string
+          enum: [available, out_of_stock]
+          example: available
+        image_path:
+          type: string
+          nullable: true
+          example: products/cold-brew-cam-sa.jpg
+        has_image:
+          type: boolean
+          example: true
+        is_best_seller:
+          type: boolean
+          example: true
+        total_sold:
+          type: integer
+          example: 18
+        has_options:
+          type: boolean
+          example: true
+        option_groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductOptionGroup'
+
+    Voucher:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        code:
+          type: string
+          example: GIAM15K
+        name:
+          type: string
+          example: Giảm 15.000đ cho đơn từ 40.000đ
+        description:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum: [fixed, percent, free_item]
+          example: fixed
+        discount_value:
+          type: integer
+          example: 15000
+        max_discount:
+          type: integer
+          nullable: true
+        points_required:
+          type: integer
+          example: 15
+        min_order_amount:
+          type: integer
+          example: 40000
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        valid_days:
+          type: integer
+          nullable: true
+        usage_limit_total:
+          type: integer
+          nullable: true
+        remaining_total:
+          type: integer
+          nullable: true
+        per_customer_limit:
+          type: integer
+          nullable: true
+        customer_redeemed_count:
+          type: integer
+          example: 0
+        is_active:
+          type: boolean
+          example: true
+        can_redeem:
+          type: boolean
+          example: true
+        free_product:
+          type: object
+          nullable: true
+
+    CustomerVoucher:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 5
+        status:
+          type: string
+          enum: [unused, used, expired]
+          example: unused
+        status_label:
+          type: string
+          example: Chưa dùng
+        is_expired:
+          type: boolean
+          example: false
+        redeemed_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        used_at:
+          type: string
+          format: date-time
+          nullable: true
+        order_id:
+          type: integer
+          nullable: true
+        voucher:
+          $ref: '#/components/schemas/Voucher'
+
+    VietQrPayload:
+      type: object
+      nullable: true
+      properties:
+        bank_id:
+          type: string
+          example: MB
+        bank_name:
+          type: string
+          example: Ngân hàng TMCP Quân Đội (MB Bank)
+        account_no:
+          type: string
+          example: "0123456789"
+        account_name:
+          type: string
+          example: COFFEE SHOP DEMO
+        amount:
+          type: integer
+          example: 42000
+        transfer_content:
+          type: string
+          example: COFFEE HD20261214-0001
+        qr_url:
+          type: string
+          format: uri
+          example: https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=42000&addInfo=COFFEE+HD20261214-0001&accountName=COFFEE+SHOP+DEMO
+
+    CustomerOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 12
+        order_code:
+          type: string
+          example: HD20261214-0001
+        order_type:
+          type: string
+          enum: [dine_in, takeaway]
+          example: dine_in
+        queue_number:
+          type: integer
+          nullable: true
+          example: 1
+        order_date:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        server_time:
+          type: string
+          format: date-time
+        estimated_ready_at:
+          type: string
+          format: date-time
+          nullable: true
+        estimated_wait_minutes:
+          type: integer
+          nullable: true
+          example: 4
+        status:
+          type: string
+          enum: [pending, completed, cancelled]
+          example: pending
+        payment_status:
+          type: string
+          enum: [unpaid, pending_verification, paid, refunded]
+          example: unpaid
+        payment_method:
+          type: string
+          example: vietqr
+        preparation_status:
+          type: string
+          enum: [waiting, preparing, served, cancelled]
+          example: waiting
+        total_amount:
+          type: integer
+          example: 57000
+        discount_amount:
+          type: integer
+          example: 15000
+        final_amount:
+          type: integer
+          example: 42000
+        points_earned:
+          type: integer
+          example: 0
+        transfer_content:
+          type: string
+          nullable: true
+          example: COFFEE HD20261214-0001
+        cancel_reason:
+          type: string
+          nullable: true
+        table:
+          type: object
+          nullable: true
+        items:
+          type: array
+          items:
+            type: object
+        payment:
+          type: object
+          nullable: true
+        refund:
+          type: object
+          nullable: true
+        customer_voucher:
+          $ref: '#/components/schemas/CustomerVoucher'
+          nullable: true
+        vietqr:
+          $ref: '#/components/schemas/VietQrPayload'
+
+  responses:
+    Unauthorized:
+      description: Thiếu hoặc sai Bearer Token Sanctum
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageErrorResponse'
+          example:
+            message: Unauthenticated.
+    Forbidden:
+      description: Không đủ quyền, tài khoản bị khóa hoặc thao tác tài nguyên người khác
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageErrorResponse'
+    NotFound:
+      description: Không tìm thấy bản ghi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageErrorResponse'
+          example:
+            message: Không tìm thấy dữ liệu.
+    Unprocessable:
+      description: Dữ liệu đầu vào hoặc nghiệp vụ không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+
+paths:
+  /ping:
+    get:
+      tags: [System]
+      summary: Kiểm tra kết nối máy chủ Dynamic-IP
+      responses:
+        '200':
+          description: Máy chủ hoạt động bình thường
+          content:
+            application/json:
+              example:
+                status: ok
+                service: coffee-shop-api-v2
+                server_time: "2026-12-14T10:00:00+00:00"
+
+  /customer/register:
+    post:
+      tags: [Auth & Profile]
+      summary: Đăng ký tài khoản khách hàng bằng số điện thoại
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone, password]
+              properties:
+                name:
+                  type: string
+                  example: Trần Thảo Vy
+                phone:
+                  type: string
+                  example: "0988777666"
+                birthday:
+                  type: string
+                  format: date
+                  nullable: true
+                  example: "2003-05-20"
+                password:
+                  type: string
+                  minLength: 6
+                  example: "123456"
+                password_confirmation:
+                  type: string
+                  example: "123456"
+      responses:
+        '201':
+          description: Đăng ký thành công, trả về Sanctum Token
+          content:
+            application/json:
+              example:
+                message: Đăng ký tài khoản thành viên thành công.
+                token: "1|abcd1234..."
+                customer:
+                  id: 6
+                  name: Trần Thảo Vy
+                  phone: "0988777666"
+                  points: 0
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+
+  /customer/login:
+    post:
+      tags: [Auth & Profile]
+      summary: Đăng nhập tài khoản thành viên
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone:
+                  type: string
+                  example: "0912345678"
+                password:
+                  type: string
+                  example: "123456"
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              example:
+                message: Đăng nhập thành công.
+                token: "2|xyz987..."
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+
+  /customer/logout:
+    post:
+      tags: [Auth & Profile]
+      security: [{ bearerAuth: [] }]
+      summary: Đăng xuất và thu hồi token hiện tại
+      responses:
+        '200':
+          description: Đã đăng xuất thành công
+          content:
+            application/json:
+              example:
+                message: Đã đăng xuất thành công.
+                data: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /customer/profile:
+    get:
+      tags: [Auth & Profile]
+      security: [{ bearerAuth: [] }]
+      summary: Lấy thông tin hồ sơ, điểm, hạng thành viên và số voucher chưa dùng
+      responses:
+        '200':
+          description: Hồ sơ thành viên
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customer:
+                    $ref: '#/components/schemas/Customer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Auth & Profile]
+      security: [{ bearerAuth: [] }]
+      summary: Cập nhật họ tên, ngày sinh hoặc đổi mật khẩu (cấm tự sửa điểm/trạng thái)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: Lê Minh Hoàng
+                birthday:
+                  type: string
+                  format: date
+                  nullable: true
+                  example: "2002-11-20"
+                current_password:
+                  type: string
+                new_password:
+                  type: string
+                  minLength: 6
+      responses:
+        '200':
+          description: Cập nhật hồ sơ thành công
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+
+  /customer/tables/verify-qr:
+    get:
+      tags: [Catalog & Table QR]
+      security: [{ bearerAuth: [] }]
+      summary: Xác thực mã QR bàn hoặc số bàn
+      parameters:
+        - in: query
+          name: token
+          schema:
+            type: string
+          description: Token gốc hoặc chuỗi COFFEE_QR|<token>
+        - in: query
+          name: table_number
+          schema:
+            type: integer
+          description: Số bàn (tùy chọn thay cho token trên emulator)
+      responses:
+        '200':
+          description: Nhận diện bàn hợp lệ
+          content:
+            application/json:
+              example:
+                message: Đã nhận diện Bàn số 1.
+                table_id: 1
+                table_number: 1
+                capacity: 2
+                status: empty
+                qr_token: TBL01_demo123
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+
+  /customer/categories:
+    get:
+      tags: [Catalog & Table QR]
+      security: [{ bearerAuth: [] }]
+      summary: Danh sách danh mục đồ uống & bánh ngọt
+      responses:
+        '200':
+          description: Danh sách danh mục
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /customer/products:
+    get:
+      tags: [Catalog & Table QR]
+      security: [{ bearerAuth: [] }]
+      summary: Danh sách thực đơn kèm nhóm tùy chọn đang bật
+      parameters:
+        - in: query
+          name: category_id
+          schema:
+            type: integer
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: best_seller
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Danh sách món
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /customer/products/{id}:
+    get:
+      tags: [Catalog & Table QR]
+      security: [{ bearerAuth: [] }]
+      summary: Chi tiết 1 món và bộ tùy chọn động
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Chi tiết món
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /customer/vouchers:
+    get:
+      tags: [Loyalty & Vouchers]
+      security: [{ bearerAuth: [] }]
+      summary: Danh sách ưu đãi đang mở đổi bằng điểm tích lũy
+      responses:
+        '200':
+          description: Kho voucher
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Voucher'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /customer/vouchers/{id}/redeem:
+    post:
+      tags: [Loyalty & Vouchers]
+      security: [{ bearerAuth: [] }]
+      summary: Đổi điểm tích lũy nhận voucher vào ví cá nhân
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '201':
+          description: Đổi voucher thành công
+          content:
+            application/json:
+              example:
+                message: Đổi điểm nhận voucher thành công!
+                remaining_points: 105
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+
+  /customer/my-vouchers:
+    get:
+      tags: [Loyalty & Vouchers]
+      security: [{ bearerAuth: [] }]
+      summary: Ví voucher của khách hàng
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [unused, used, expired]
+      responses:
+        '200':
+          description: Danh sách voucher trong ví
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CustomerVoucher'
+
+  /customer/point-transactions:
+    get:
+      tags: [Loyalty & Vouchers]
+      security: [{ bearerAuth: [] }]
+      summary: Sổ cái biến động điểm và thông tin hạng thành viên
+      parameters:
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: [earn, redeem, refund, admin_adjust, expire]
+      responses:
+        '200':
+          description: Lịch sử giao dịch điểm (tối đa 100 bản ghi gần nhất)
+
+  /customer/orders:
+    get:
+      tags: [Orders]
+      security: [{ bearerAuth: [] }]
+      summary: Danh sách đơn hàng của khách hàng đang đăng nhập
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, completed, cancelled]
+      responses:
+        '200':
+          description: Danh sách đơn hàng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CustomerOrder'
+    post:
+      tags: [Orders]
+      security: [{ bearerAuth: [] }]
+      summary: Tạo đơn đặt món mới (Tại bàn hoặc Mang đi, VietQR / Tiền mặt / Voucher 0đ)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_type:
+                  type: string
+                  enum: [dine_in, takeaway]
+                  default: dine_in
+                qr_token:
+                  type: string
+                  nullable: true
+                  example: COFFEE_QR|TBL01_demo123
+                payment_method:
+                  type: string
+                  enum: [vietqr, cash, pending_cash]
+                  default: vietqr
+                customer_voucher_id:
+                  type: integer
+                  nullable: true
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [product_id, quantity]
+                    properties:
+                      product_id:
+                        type: integer
+                        example: 4
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                        example: 1
+                      note:
+                        type: string
+                        nullable: true
+                        example: Ít đá thôi
+                      option_ids:
+                        type: array
+                        items:
+                          type: integer
+                        example: [1, 3, 7, 11]
+      responses:
+        '201':
+          description: Tạo đơn hàng thành công (trả thêm đối tượng vietqr nếu cần thanh toán chuyển khoản)
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+
+  /customer/orders/{id}:
+    get:
+      tags: [Orders]
+      security: [{ bearerAuth: [] }]
+      summary: Chi tiết đơn hàng và tiến trình pha chế 4 bước
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Chi tiết đơn hàng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CustomerOrder'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /customer/orders/{id}/confirm-transfer:
+    post:
+      tags: [Orders]
+      security: [{ bearerAuth: [] }]
+      summary: Khách báo "Tôi đã chuyển khoản" VietQR
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Đã chuyển sang pending_verification (hoặc paid ngay nếu bật Demo auto-approve)
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+
+  /customer/orders/{id}/cancel:
+    post:
+      tags: [Orders]
+      security: [{ bearerAuth: [] }]
+      summary: Hủy đơn hàng chưa thanh toán và hoàn voucher vào ví
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  example: Đổi ý đặt lại món khác
+      responses:
+        '200':
+          description: Hủy đơn thành công
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
