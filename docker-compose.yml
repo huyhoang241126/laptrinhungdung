@@ -39,6 +39,7 @@ services:
       APP_KEY: ${APP_KEY:-base64:gIVkZhhDThzNeH4Sniz/sQ7SaZAkf+cvGj0aMy/Hyto=}
       APP_DEBUG: ${APP_DEBUG:-false}
       APP_URL: ${APP_URL:-http://127.0.0.1:8000}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Ho_Chi_Minh}
       LOG_CHANNEL: stderr
       LOG_LEVEL: warning
       DB_CONNECTION: mysql

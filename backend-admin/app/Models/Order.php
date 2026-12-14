@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -100,5 +101,21 @@ class Order extends Model
     public function refund(): HasOne
     {
         return $this->hasOne(Refund::class, 'order_id');
+    }
+
+    /**
+     * Định nghĩa doanh thu thống nhất giữa Dashboard và Báo cáo quản trị:
+     * Chỉ tính đơn đã thanh toán (payment_status = 'paid') hoặc hoàn tất tại bàn (status = 'completed'),
+     * loại trừ đơn chưa thanh toán (unpaid / pending_verification), đơn đã hủy (cancelled) và đơn đã hoàn tiền (refunded).
+     */
+    public function scopeRevenueEligible(Builder $query): Builder
+    {
+        return $query
+            ->where('orders.status', '!=', 'cancelled')
+            ->where('orders.payment_status', '!=', 'refunded')
+            ->where(function (Builder $q) {
+                $q->where('orders.payment_status', 'paid')
+                    ->orWhere('orders.status', 'completed');
+            });
     }
 }

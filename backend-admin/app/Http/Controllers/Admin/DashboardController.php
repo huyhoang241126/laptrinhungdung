@@ -14,28 +14,26 @@ class DashboardController extends Controller
 {
     public function index(): View
     {
-        $today = now()->toDateString();
+        $reportTz = 'Asia/Ho_Chi_Minh';
+        $appTz = (string) config('app.timezone', $reportTz);
+        $nowLocal = now($reportTz);
+        $todayStart = $nowLocal->copy()->startOfDay()->timezone($appTz);
+        $todayEnd = $nowLocal->copy()->endOfDay()->timezone($appTz);
 
-        // Bao gồm cả đơn trả trước đã paid lẫn đơn tại bàn đã completed, loại bỏ đơn đã hủy hoặc hoàn tiền
-        $paidTodayQuery = Order::where('status', '!=', 'cancelled')
-            ->where('payment_status', '!=', 'refunded')
-            ->whereDate('order_date', $today)
-            ->where(function ($q) {
-                $q->where('payment_status', 'paid')
-                    ->orWhere('status', 'completed');
-            });
+        // Thống nhất định nghĩa doanh thu với /project/reports qua scopeRevenueEligible()
+        $paidTodayQuery = Order::revenueEligible()
+            ->whereBetween('order_date', [$todayStart, $todayEnd]);
 
-        $todayPaidOrders = $paidTodayQuery->get();
-        $todayRevenue = (int) $todayPaidOrders->sum('final_amount');
-        $todayPaidCount = $todayPaidOrders->count();
+        $todayRevenue = (int) (clone $paidTodayQuery)->sum('final_amount');
+        $todayPaidCount = (clone $paidTodayQuery)->count();
 
-        $waitingPrepCount = Order::whereDate('order_date', $today)
+        $waitingPrepCount = Order::whereBetween('order_date', [$todayStart, $todayEnd])
             ->where('status', '!=', 'cancelled')
             ->where('payment_status', 'paid')
             ->whereIn('preparation_status', ['waiting', 'preparing'])
             ->count();
 
-        $awaitingVerifyCount = Order::whereDate('order_date', $today)
+        $awaitingVerifyCount = Order::whereBetween('order_date', [$todayStart, $todayEnd])
             ->where('status', '!=', 'cancelled')
             ->where('payment_status', 'pending_verification')
             ->count();
@@ -46,23 +44,19 @@ class DashboardController extends Controller
             ? round(($occupiedTables / $totalTables) * 100, 1)
             : 0;
 
-        // Doanh thu 7 ngày qua cho biểu đồ Chart.js
+        // Doanh thu 7 ngày qua theo múi giờ Asia/Ho_Chi_Minh cho biểu đồ Chart.js
         $chartLabels = [];
         $chartRevenues = [];
         $chartOrdersCount = [];
 
         for ($i = 6; $i >= 0; $i--) {
-            $date = now()->subDays($i);
-            $dateStr = $date->toDateString();
-            $chartLabels[] = $date->format('d/m');
+            $dateLocal = $nowLocal->copy()->subDays($i);
+            $dayStart = $dateLocal->copy()->startOfDay()->timezone($appTz);
+            $dayEnd = $dateLocal->copy()->endOfDay()->timezone($appTz);
+            $chartLabels[] = $dateLocal->format('d/m');
 
-            $dayPaidQuery = Order::where('status', '!=', 'cancelled')
-                ->where('payment_status', '!=', 'refunded')
-                ->whereDate('order_date', $dateStr)
-                ->where(function ($q) {
-                    $q->where('payment_status', 'paid')
-                        ->orWhere('status', 'completed');
-                });
+            $dayPaidQuery = Order::revenueEligible()
+                ->whereBetween('order_date', [$dayStart, $dayEnd]);
 
             $chartRevenues[] = (int) (clone $dayPaidQuery)->sum('final_amount');
             $chartOrdersCount[] = (clone $dayPaidQuery)->count();
