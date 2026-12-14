@@ -120,6 +120,10 @@ components:
           type: string
           enum: [active, locked]
           example: active
+        must_change_password:
+          type: boolean
+          description: Cờ bắt buộc đổi mật khẩu tạm ngay sau khi đăng nhập (quản trị viên cấp mật khẩu tạm đặt = true)
+          example: false
         unused_vouchers_count:
           type: integer
           nullable: true
@@ -477,6 +481,27 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ValidationErrorResponse'
+    PasswordChangeRequired:
+      description: Tài khoản đang dùng mật khẩu tạm do quản trị viên cấp; bắt buộc đổi mật khẩu trước khi gọi API nghiệp vụ (không kích hoạt tự đăng xuất)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Bạn cần đổi mật khẩu tạm trước khi tiếp tục sử dụng ứng dụng.
+              code:
+                type: string
+                example: password_change_required
+    TooManyRequests:
+      description: Vượt quá giới hạn tần suất (throttle)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageErrorResponse'
+          example:
+            message: Too Many Attempts.
 
 paths:
   /ping:
@@ -586,6 +611,50 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /customer/change-password:
+    post:
+      tags: [Auth & Profile]
+      security: [{ bearerAuth: [] }]
+      summary: Đổi mật khẩu thành viên (giữ token hiện tại, thu hồi toàn bộ token ở thiết bị khác, giới hạn 5 lần/phút)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password, new_password_confirmation]
+              properties:
+                current_password:
+                  type: string
+                  example: "123456"
+                new_password:
+                  type: string
+                  minLength: 6
+                  example: "MatKhauMoi2026"
+                new_password_confirmation:
+                  type: string
+                  minLength: 6
+                  example: "MatKhauMoi2026"
+      responses:
+        '200':
+          description: Đổi mật khẩu thành công, gỡ cờ must_change_password và thu hồi toàn bộ token thiết bị khác
+          content:
+            application/json:
+              example:
+                message: Đổi mật khẩu thành công. Các thiết bị đăng nhập khác đã được đăng xuất.
+                customer:
+                  id: 1
+                  name: Nguyễn Minh Anh
+                  must_change_password: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /customer/profile:
     get:
       tags: [Auth & Profile]
@@ -636,6 +705,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/Unprocessable'
+        '428':
+          $ref: '#/components/responses/PasswordChangeRequired'
 
   /customer/tables/verify-qr:
     get:
@@ -794,6 +865,8 @@ paths:
                 $ref: '#/components/schemas/MessageErrorResponse'
         '422':
           $ref: '#/components/responses/Unprocessable'
+        '428':
+          $ref: '#/components/responses/PasswordChangeRequired'
 
   /customer/my-vouchers:
     get:

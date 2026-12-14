@@ -5,7 +5,7 @@
 ![Expo](https://img.shields.io/badge/Expo_SDK-~58-000020?logo=expo&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Backend Tests](https://img.shields.io/badge/Backend_Tests-89_passing-2EA44F)
+![Backend Tests](https://img.shields.io/badge/Backend_Tests-95_passing-2EA44F)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm **Web Quản trị, Bán tại quầy POS & Màn hình Pha chế Real-time (Laravel 13)**, **Mobile App Khách hàng (React Native / Expo SDK 58)** và **đóng gói Docker Compose**, hỗ trợ khép kín quy trình: **Khách hàng quét QR bàn (hoặc chọn Mang đi) đặt món trả trước (VietQR chuẩn Napas / Tiền mặt / Voucher 0đ) • Tùy chọn Size/Đường/Đá/Topping chốt snapshot • Tích điểm & Hạng thành viên Loyalty • Màn hình Kanban Pha chế Real-time & In Bill nhiệt 80mm / Tem dán ly 50x30mm**.
@@ -73,22 +73,22 @@ laptrinhungdung/
 │   ├── app/
 │   │   ├── Console/                # Lệnh Scheduler (orders:expire-unpaid, loyalty:grant-birthday-vouchers)
 │   │   ├── Http/Controllers/       # Admin/*, Api/Customer/*, Api/* (POS), PublicMenuController
-│   │   ├── Http/Middleware/        # EnsureCustomerIsActive, EnsureAccountActive, EnsureWebStaffOrAdmin, EnsureIsAdmin
-│   │   ├── Models/                 # Eloquent Models (SoftDeletes, OptionGroups, Loyalty...)
-│   │   └── Services/               # LoyaltyService, PrepaidOrderService, VietQrService, ProductOptionService...
+│   │   ├── Http/Middleware/        # EnsureCustomerIsActive, EnsureCustomerPasswordChanged, EnsureAccountActive, EnsureWebStaffOrAdmin, EnsureIsAdmin
+│   │   ├── Models/                 # Eloquent Models (SoftDeletes, AuditLog, OptionGroups, Loyalty...)
+│   │   └── Services/               # LoyaltyService, PrepaidOrderService, CustomerPasswordService, AuditLogService, VietQrService...
 │   ├── database/
-│   │   ├── migrations/             # 21 files migration (nguồn chuẩn schema DB)
+│   │   ├── migrations/             # 23 files migration (nguồn chuẩn schema DB)
 │   │   ├── seed-images/products/   # 15 ảnh sản phẩm mẫu JPEG (600x600)
 │   │   └── seeders/                # DatabaseSeeder, ProductOptionSeeder, SettingSeeder, MenuSuggestionSeeder
 │   ├── resources/views/            # Giao diện Blade (admin/* và public/menu.blade.php)
 │   ├── routes/                     # web.php, api.php, console.php
-│   └── tests/                      # 15 Feature test suites + 1 Unit test suite (79 tests)
+│   └── tests/                      # 18 Feature test suites + 1 Unit test suite (95 tests)
 ├── mobile-app/                     # Ứng dụng Khách hàng (Expo / React Native)
 │   ├── src/
 │   │   ├── context/                # AuthContext, CartContext, ThemeContext (Light/Dark)
 │   │   ├── navigation/             # RootNavigator, MainTabs
-│   │   ├── screens/                # 13 màn hình (ServerConfig, Login, Home, Menu, Cart, PaymentQr...)
-│   │   ├── services/               # api.js (Dynamic-IP, interceptor 401/403), storage.js
+│   │   ├── screens/                # 14 màn hình (ServerConfig, Login, Home, Menu, Cart, ChangePassword...)
+│   │   ├── services/               # api.js (Dynamic-IP, interceptor 401/403/428), storage.js
 │   │   └── utils/                  # Format tiền VND, xử lý lỗi API, ngày tháng
 │   ├── app.json                    # Cấu hình quyền CAMERA, usesCleartextTraffic
 │   └── eas.json                    # Cấu hình profile preview xuất file .apk
@@ -109,13 +109,13 @@ laptrinhungdung/
 | Chức năng | Màn hình | Mô tả chi tiết |
 | :--- | :--- | :--- |
 | **Cấu hình Máy chủ Dynamic-IP** | `ServerConfigScreen` | Nhập IP LAN / HTTPS tunnel, chuẩn hóa URL (`normalizeServerUrl`), kiểm tra `GET /api/ping`, chip chọn nhanh `127.0.0.1:8000` và `10.0.2.2:8000`, lưu vào `AsyncStorage`. |
-| **Đăng ký & Đăng nhập Thành viên** | `LoginScreen`, `RegisterScreen` | Đăng nhập/đăng ký bằng SĐT & mật khẩu, lưu Bearer Token bằng `expo-secure-store` (fallback `AsyncStorage` trên Web), tự đăng xuất khi token hết hạn hoặc tài khoản bị khóa. |
+| **Đăng ký & Đăng nhập Thành viên** | `LoginScreen`, `RegisterScreen`, `ChangePasswordScreen` | Đăng nhập/đăng ký bằng SĐT & mật khẩu, lưu Bearer Token bằng `expo-secure-store` (fallback `AsyncStorage` trên Web), tự đăng xuất khi token hết hạn (`401`) hoặc tài khoản bị khóa; tự chuyển sang màn hình **Bắt buộc đổi mật khẩu** khi API trả HTTP `428`. |
 | **Trang chủ Thành viên** | `HomeScreen` | Hiển thị điểm khả dụng, hạng (**Đồng / Bạc / Vàng**), thanh tiến độ lên hạng, số voucher sẵn dùng, nút **Quét QR tại bàn** và **Món Best-seller**. |
 | **Quét QR Bàn & Mang đi** | `QrScannerScreen`, `MenuScreen` | Quét QR bàn (`COFFEE_QR\|...`) qua `expo-camera` hoặc chọn **Mang đi (`takeaway`)** không cần QR. |
 | **Thực đơn & Tùy chọn món** | `MenuScreen` | Lọc danh mục, tìm kiếm, xem ảnh & mô tả; modal chọn Size, Đường/Đá, Topping (kiểm tra `min_select`/`max_select`), ghi chú cho Barista và tính đơn giá tạm realtime. |
 | **Giỏ hàng & Voucher** | `CartScreen` | Gộp dòng trùng món + bộ tùy chọn + ghi chú; áp dụng Voucher từ ví (`fixed`, `percent` có `max_discount`, `free_item`); chọn **VietQR** hoặc **Tiền mặt tại quầy**. |
 | **Thanh toán & Theo dõi đơn** | `PaymentQrScreen`, `OrdersScreen`, `OrderDetailScreen` | Mã **VietQR chuẩn Napas** điền sẵn số tiền & nội dung `COFFEE HD...`, đếm ngược thời gian theo `expires_at` server, nút *"Tôi đã chuyển khoản"*, polling 4 giây 4 bước tiến trình, hủy đơn chưa thanh toán. |
-| **Kho Voucher, Sổ điểm & Hồ sơ** | `RewardsScreen`, `PointHistoryScreen`, `ProfileScreen` | Đổi điểm lấy Voucher; xem sổ cái điểm; cập nhật tên, ngày sinh & đổi mật khẩu; đổi IP máy chủ; hỗ trợ giao diện **Sáng / Tối**. |
+| **Kho Voucher, Sổ điểm & Hồ sơ** | `RewardsScreen`, `PointHistoryScreen`, `ProfileScreen`, `ChangePasswordScreen` | Đổi điểm lấy Voucher; xem sổ cái điểm; cập nhật họ tên, ngày sinh; đổi mật khẩu chuyên biệt (thu hồi các thiết bị đăng nhập khác); đổi IP máy chủ; hỗ trợ giao diện **Sáng / Tối**. |
 
 ### 3.2. Web Pha chế / Thu ngân (`staff` & `admin`) & Trang Công khai
 
@@ -129,7 +129,7 @@ laptrinhungdung/
 
 - **Dashboard Tổng quan (`/project/dashboard`):** Thống kê doanh thu hôm nay, số đơn chờ pha chế/duyệt CK, tỷ lệ lấp đầy bàn, tổng quan thực đơn/thành viên, biểu đồ doanh thu 7 ngày qua (`Chart.js`) và danh sách 8 đơn gần nhất.
 - **Quản trị Thực đơn & Gợi ý tạo món (`/project/products`, `/project/suggestions/*`):** 15 món mẫu kèm ảnh JPEG 600×600, gợi ý tên/giá/size/topping lưu 1 transaction nguyên tử, upload ảnh chặn tuyệt đối `.svg` (kiểm tra bằng `getimagesize`), gạt nhanh `Còn hàng / Hết hàng`.
-- **Quản trị Danh mục, Voucher, Khách hàng, Nhân sự & Đơn hàng:** CRUD đầy đủ, khóa/mở khóa tài khoản (tự thu hồi Sanctum token), điều chỉnh điểm có lý do ghi sổ cái, cấu hình hạng thành viên & VietQR (`/project/bank-settings`).
+- **Quản trị Danh mục, Voucher, Khách hàng, Nhân sự & Đơn hàng:** CRUD đầy đủ, khóa/mở khóa tài khoản (tự thu hồi Sanctum token), **cấp mật khẩu tạm một lần cho khách hàng** (kèm cờ ép đổi mật khẩu & ghi `audit_logs`), điều chỉnh điểm có lý do ghi sổ cái, cấu hình hạng thành viên & VietQR (`/project/bank-settings`).
 - **Thùng rác & Xóa mềm (`SoftDeletes`):** Áp dụng cho **Sản phẩm, Danh mục, Voucher, Khách hàng** kèm cột sinh ảo `active_key` và `withTrashed()` bảo toàn lịch sử hóa đơn/điểm.
 
 ---
@@ -214,7 +214,7 @@ npx eas build -p android --profile preview
 ## 7. Kiểm thử Tự động
 
 ```bash
-# Kiểm thử toàn bộ Backend (89 tests / 1.777 assertions)
+# Kiểm thử toàn bộ Backend (95 tests / 1.862 assertions)
 cd backend-admin
 php artisan test
 
@@ -228,8 +228,11 @@ npm run lint
 ## 8. Hạn chế đã biết & Hướng phát triển
 
 Các giới hạn kỹ thuật hiện tại (xem chi tiết trong [docs/AUDIT.md](docs/AUDIT.md)):
-- **Bảo mật & vận hành (đã xử lý ở Giai đoạn 2):** Đã gắn `throttle` cho auth/orders/redeem/confirm-transfer, đặt `SANCTUM_EXPIRATION=10080` (7 ngày), thêm `Idempotency-Key` cho `POST /api/customer/orders` & `redeem`, tách `APP_VARIANT` (`preview` vs `production`) cho `usesCleartextTraffic`, ẩn/hiện tài khoản demo qua biến cấu hình và thêm cảnh báo toàn Web Portal khi bật `auto_approve_demo`.
-- **Tính năng mở rộng:** Chưa có luồng quên mật khẩu & thu hồi token thiết bị khác khi đổi mật khẩu; chưa có Push Notification (`expo-notifications`), đặt bàn từ Mobile App, báo cáo doanh thu lọc khoảng ngày + top món + xuất CSV/Excel, nhật ký thao tác `audit_logs`, và webhook đối soát chuyển khoản tự động (SePay/Casso/payOS) — sẽ bổ sung lần lượt ở Giai đoạn 3.
+- **Bảo mật & vận hành (đã xử lý ở Giai đoạn 2 & 3.1):** Đã gắn `throttle` cho auth/change-password/orders/redeem/confirm-transfer, đặt `SANCTUM_EXPIRATION=10080` (7 ngày), thêm `Idempotency-Key` cho `POST /api/customer/orders` & `redeem`, tách `APP_VARIANT` (`preview` vs `production`) cho `usesCleartextTraffic`, ẩn/hiện tài khoản demo qua biến cấu hình, hiển thị cảnh báo toàn Web Portal khi bật `auto_approve_demo`, và hoàn thiện đổi mật khẩu (thu hồi token thiết bị khác) + admin cấp mật khẩu tạm một lần.
+- **Hạn chế thiết kế hiện tại:**
+  - `Idempotency-Key` trên ứng dụng Mobile chỉ lưu trong bộ nhớ phiên chạy hiện tại nên sẽ mất khi ứng dụng bị tắt giữa chừng.
+  - Quên mật khẩu áp dụng phương án quản trị viên cấp mật khẩu tạm một lần tại quầy (`/project/customers`, chưa tích hợp gửi OTP SMS/Email tự động).
+- **Tính năng mở rộng đang triển khai (Giai đoạn 3.2+):** Chưa có Push Notification (`expo-notifications`), đặt bàn từ Mobile App, báo cáo doanh thu lọc khoảng ngày + top món + xuất CSV/Excel, giao diện xem nhật ký thao tác `audit_logs` đầy đủ (mới ghi log cấp mật khẩu tạm), và webhook đối soát chuyển khoản tự động (SePay/Casso/payOS).
 - **Kiểm thử tự động & CI:** Mobile App chưa có bộ test Jest / Maestro và repo chưa có workflow GitHub Actions (kế hoạch Giai đoạn 4).
 
 ## Giấy phép

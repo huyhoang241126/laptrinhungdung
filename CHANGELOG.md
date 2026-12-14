@@ -4,6 +4,13 @@ Tài liệu ghi nhận các mốc phát triển chính theo chuẩn [Keep a Chan
 
 ## [Unreleased]
 ### Added
+- **Giai đoạn 3.1 (Đổi mật khẩu & Quên mật khẩu — Cấp mật khẩu tạm):**
+  - Thêm cột `customers.must_change_password` (không nằm trong `$fillable`, cập nhật qua `forceFill()`) và bảng `audit_logs` dùng chung (`AuditLog`, `AuditLogService`).
+  - Endpoint `POST /api/customer/change-password` (`throttle:5,1`, `ChangeCustomerPasswordRequest`, `CustomerPasswordService`): kiểm tra mật khẩu hiện tại, gỡ cờ `must_change_password`, giữ nguyên token hiện tại và thu hồi toàn bộ Sanctum token ở thiết bị khác.
+  - Middleware `EnsureCustomerPasswordChanged` (`customer.password_changed`): trả HTTP `428 Precondition Required` (`code: password_change_required`) cho mọi API nghiệp vụ khi `must_change_password = true`, đồng thời vẫn cho phép `GET /api/ping`, `GET /api/customer/profile`, `POST /api/customer/change-password` và `POST /api/customer/logout`.
+  - Web Admin `/project/customers`: nút **Cấp MK tạm** (`POST /project/customers/{id}/temporary-password`, chỉ Admin) sinh mật khẩu ngẫu nhiên an toàn hiển thị **1 lần duy nhất** trên modal (`Cache-Control: no-store`, không lưu session flash/log/audit), thu hồi toàn bộ token của khách và ghi vết vào `audit_logs`.
+  - Mobile App: thêm `ChangePasswordScreen` (hỗ trợ cả chế độ tự nguyện từ Hồ sơ & chế độ bắt buộc không cho quay lại), interceptor HTTP `428` không tự đăng xuất trong `api.js` & `AuthContext.js`.
+  - Bộ kiểm thử `Stage3PasswordManagementTest` (6 tests / 85 assertions), kiểm chứng thu hồi token thật với `forgetGuards()`, rate limit `5/phút`, chặn `428` và phân quyền `staff`/`admin`.
 - **Giai đoạn 0 & 1:** Báo cáo kiểm toán `docs/AUDIT.md`, bộ sơ đồ Mermaid (`docs/ERD.md`, `docs/USE_CASES.md`, `docs/SEQUENCES.md`, `docs/ARCHITECTURE.md`, `docs/PERMISSIONS.md`), đặc tả `docs/openapi.yaml`, `LICENSE` (MIT), `.gitignore` tổng, `docs/screenshots/README.md`, `docs/legacy-sql/README.md`.
 - **Giai đoạn 2 (Bảo mật & Production):**
   - Giới hạn tần suất (`throttle`) cho `/api/customer/login`, `/api/customer/register`, `/api/auth/login`, `redeem`, `confirm-transfer`, `POST /api/customer/orders` và hỗ trợ `TRUSTED_PROXIES` (`config/trustedproxy.php`).
