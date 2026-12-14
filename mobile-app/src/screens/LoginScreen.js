@@ -17,6 +17,11 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { parseAuthError } from '../utils/errors';
 
+const SHOW_DEMO_LOGIN =
+  process.env.EXPO_PUBLIC_SHOW_DEMO_LOGIN !== undefined
+    ? String(process.env.EXPO_PUBLIC_SHOW_DEMO_LOGIN).toLowerCase() === 'true'
+    : __DEV__;
+
 export default function LoginScreen({ navigation }) {
   const theme = useTheme();
   const { login, serverUrl, authNotice, setAuthNotice } = useAuth();
@@ -194,29 +199,31 @@ export default function LoginScreen({ navigation }) {
               onPress={handleLogin}
             />
 
-            <View style={styles.demoSection}>
-              <Text style={[styles.demoLabel, { color: theme.mutedForeground }]}>
-                Điền nhanh tài khoản mẫu để Demo:
-              </Text>
-              <View style={styles.demoBtnRow}>
-                <Pressable
-                  onPress={() => fillDemoAccount('0901234567')}
-                  style={[styles.demoChip, { backgroundColor: theme.muted, borderColor: theme.border }]}
-                >
-                  <Text style={[styles.demoChipText, { color: theme.primary }]}>
-                    0901234567 (50 điểm)
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => fillDemoAccount('0912345678')}
-                  style={[styles.demoChip, { backgroundColor: theme.muted, borderColor: theme.border }]}
-                >
-                  <Text style={[styles.demoChipText, { color: theme.primary }]}>
-                    0912345678 (120 điểm)
-                  </Text>
-                </Pressable>
+            {SHOW_DEMO_LOGIN ? (
+              <View style={styles.demoSection}>
+                <Text style={[styles.demoLabel, { color: theme.mutedForeground }]}>
+                  Điền nhanh tài khoản mẫu để Demo:
+                </Text>
+                <View style={styles.demoBtnRow}>
+                  <Pressable
+                    onPress={() => fillDemoAccount('0901234567')}
+                    style={[styles.demoChip, { backgroundColor: theme.muted, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.demoChipText, { color: theme.primary }]}>
+                      0901234567 (50 điểm)
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => fillDemoAccount('0912345678')}
+                    style={[styles.demoChip, { backgroundColor: theme.muted, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.demoChipText, { color: theme.primary }]}>
+                      0912345678 (120 điểm)
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
+            ) : null}
 
             <Pressable
               onPress={() => navigation.navigate('Register')}

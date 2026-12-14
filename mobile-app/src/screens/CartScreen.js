@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -18,6 +18,7 @@ import api from '../services/api';
 import { notifyMessage } from '../utils/alert';
 import { getApiErrorMessage } from '../utils/errors';
 import { formatVnd } from '../utils/format';
+import { generateIdempotencyKey } from '../utils/idempotency';
 
 export default function CartScreen({ navigation }) {
   const theme = useTheme();
@@ -152,7 +153,11 @@ export default function CartScreen({ navigation }) {
       (selectedCustomerVoucher?.voucher?.type === 'free_item' &&
         Boolean(selectedCustomerVoucher?.voucher?.free_product)));
 
+  const checkoutAttemptRef = useRef({ signature: '', key: '' });
+
   const handlePlaceOrder = async () => {
+    if (submitting) return;
+
     setErrorMsg(null);
     if (orderType === 'dine_in' && !activeTable?.qr_token) {
       setErrorMsg('Vui lòng quét mã QR tại bàn hoặc chuyển sang chế độ Mang đi.');
@@ -174,10 +179,23 @@ export default function CartScreen({ navigation }) {
         })),
       };
 
-      const res = await api.post('/customer/orders', payload);
+      const signature = JSON.stringify(payload);
+      if (checkoutAttemptRef.current.signature !== signature || !checkoutAttemptRef.current.key) {
+        checkoutAttemptRef.current = {
+          signature,
+          key: generateIdempotencyKey(),
+        };
+      }
+
+      const res = await api.post('/customer/orders', payload, {
+        headers: {
+          'Idempotency-Key': checkoutAttemptRef.current.key,
+        },
+      });
       const createdOrder = res.data?.order ?? res.data?.data?.order;
       const vietqr = res.data?.vietqr ?? res.data?.data?.vietqr ?? null;
 
+      checkoutAttemptRef.current = { signature: '', key: '' };
       clearCart();
 
       const sttLabel = createdOrder?.queue_number

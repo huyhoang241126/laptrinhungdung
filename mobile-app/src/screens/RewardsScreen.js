@@ -20,6 +20,7 @@ import api from '../services/api';
 import { confirmAction, notifyMessage } from '../utils/alert';
 import { getApiErrorMessage } from '../utils/errors';
 import { formatDateTime, formatVnd } from '../utils/format';
+import { generateIdempotencyKey } from '../utils/idempotency';
 
 export default function RewardsScreen({ navigation }) {
   const theme = useTheme();
@@ -62,6 +63,9 @@ export default function RewardsScreen({ navigation }) {
   );
 
   const handleRedeem = (voucher) => {
+    if (redeemingId !== null) return;
+    const idempotencyKey = generateIdempotencyKey();
+
     confirmAction({
       title: 'Xác nhận Đổi điểm',
       message: `Dùng ${voucher.points_required} điểm để đổi ưu đãi "${voucher.name}"?`,
@@ -69,7 +73,15 @@ export default function RewardsScreen({ navigation }) {
       onConfirm: async () => {
         setRedeemingId(voucher.id);
         try {
-          await api.post(`/customer/vouchers/${voucher.id}/redeem`);
+          await api.post(
+            `/customer/vouchers/${voucher.id}/redeem`,
+            {},
+            {
+              headers: {
+                'Idempotency-Key': idempotencyKey,
+              },
+            }
+          );
           await loadRewards({ isRefresh: true });
           notifyMessage('Đổi quà thành công!', 'Voucher đã được thêm vào Ví của bạn.');
           setSubTab('wallet');
