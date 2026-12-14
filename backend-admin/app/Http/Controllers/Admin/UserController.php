@@ -4,14 +4,20 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    public function __construct(
+        protected AuditLogService $auditLogService,
+    ) {}
+
     public function index(Request $request): View
     {
         $query = User::query()->orderBy('role')->orderBy('id');
@@ -112,12 +118,30 @@ class UserController extends Controller
             $data['password'] = Hash::make($validated['password']);
         }
 
-        $user->update($data);
+        $oldStatus = (string) $user->status;
 
-        // Nếu chuyển sang trạng thái khóa, thu hồi toàn bộ Sanctum tokens hiện có của nhân viên đó
-        if ($user->status === 'locked') {
-            $user->tokens()->delete();
-        }
+        DB::transaction(function () use ($request, $user, $data, $oldStatus) {
+            $user->update($data);
+
+            $revokedCount = 0;
+            // Nếu chuyển sang trạng thái khóa, thu hồi toàn bộ Sanctum tokens hiện có của nhân viên đó
+            if ($user->status === 'locked') {
+                $revokedCount = (int) $user->tokens()->delete();
+            }
+
+            if ($oldStatus !== $user->status) {
+                $this->auditLogService->record(
+                    actor: $request->user(),
+                    action: 'user.lock_toggled',
+                    targetType: 'user',
+                    targetId: (int) $user->id,
+                    oldValues: ['name' => $user->name, 'email' => $user->email, 'status' => $oldStatus],
+                    newValues: ['name' => $user->name, 'email' => $user->email, 'status' => $user->status, 'tokens_revoked' => $revokedCount],
+                    note: ($user->status === 'locked' ? 'Khóa' : 'Mở khóa')." tài khoản nhân viên {$user->name}",
+                    ipAddress: $request->ip(),
+                );
+            }
+        });
 
         return redirect()->route('admin.users.index')
             ->with('success', "Đã cập nhật tài khoản \"{$user->name}\".");
@@ -127,7 +151,7 @@ class UserController extends Controller
      * Khóa/Mở khóa tài khoản nhân viên.
      * Khi khóa, tự động thu hồi toàn bộ token Sanctum hiện có của nhân viên đó.
      */
-    public function toggleLock(int $id): RedirectResponse
+    public function toggleLock(Request $request, int $id): RedirectResponse
     {
         $user = User::findOrFail($id);
 
@@ -135,14 +159,34 @@ class UserController extends Controller
             return back()->with('error', 'Bạn không thể khóa tài khoản đang đăng nhập của chính mình.');
         }
 
-        if ($user->status === 'locked') {
-            $user->update(['status' => 'active']);
-            $message = "Đã mở khóa tài khoản \"{$user->name}\".";
-        } else {
-            $user->update(['status' => 'locked']);
-            $user->tokens()->delete();
-            $message = "Đã khóa tài khoản \"{$user->name}\" và thu hồi toàn bộ phiên đăng nhập Mobile.";
-        }
+        $oldStatus = (string) $user->status;
+
+        $message = DB::transaction(function () use ($request, $user, $oldStatus) {
+            if ($oldStatus === 'locked') {
+                $user->update(['status' => 'active']);
+                $revokedCount = 0;
+                $message = "Đã mở khóa tài khoản \"{$user->name}\".";
+                $note = "Mở khóa tài khoản nhân viên {$user->name}";
+            } else {
+                $user->update(['status' => 'locked']);
+                $revokedCount = (int) $user->tokens()->delete();
+                $message = "Đã khóa tài khoản \"{$user->name}\" và thu hồi toàn bộ phiên đăng nhập Mobile.";
+                $note = "Khóa tài khoản nhân viên {$user->name}";
+            }
+
+            $this->auditLogService->record(
+                actor: $request->user(),
+                action: 'user.lock_toggled',
+                targetType: 'user',
+                targetId: (int) $user->id,
+                oldValues: ['name' => $user->name, 'email' => $user->email, 'status' => $oldStatus],
+                newValues: ['name' => $user->name, 'email' => $user->email, 'status' => $user->status, 'tokens_revoked' => $revokedCount],
+                note: $note,
+                ipAddress: $request->ip(),
+            );
+
+            return $message;
+        });
 
         return back()->with('success', $message);
     }

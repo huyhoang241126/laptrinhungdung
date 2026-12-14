@@ -4,13 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BankSetting;
+use App\Services\AuditLogService;
 use App\Services\VietQrService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class BankSettingController extends Controller
 {
+    public function __construct(
+        protected AuditLogService $auditLogService,
+    ) {}
     public const SUPPORTED_BANKS = [
         'MB' => 'Ngân hàng TMCP Quân Đội (MB Bank)',
         'VCB' => 'Ngân hàng TMCP Ngoại Thương Việt Nam (Vietcombank)',
@@ -58,14 +63,51 @@ class BankSettingController extends Controller
             : (self::SUPPORTED_BANKS[$bankId] ?? $bankId);
 
         $setting = BankSetting::current();
-        $setting->update([
-            'bank_id' => $bankId,
-            'bank_name' => $bankName,
-            'account_no' => preg_replace('/\s+/', '', $validated['account_no']),
-            'account_name' => strtoupper(trim($validated['account_name'])),
-            'qr_template' => $validated['qr_template'],
-            'auto_approve_demo' => $request->boolean('auto_approve_demo'),
-        ]);
+        $oldSnapshot = [
+            'bank_id' => $setting->bank_id,
+            'bank_name' => $setting->bank_name,
+            'account_no_masked' => AuditLogService::maskAccountNumber($setting->account_no),
+            'account_name' => $setting->account_name,
+            'qr_template' => $setting->qr_template,
+            'auto_approve_demo' => (bool) $setting->auto_approve_demo,
+        ];
+
+        $newAccountNo = (string) preg_replace('/\s+/', '', $validated['account_no']);
+        $newAccountName = strtoupper(trim($validated['account_name']));
+        $newAutoApprove = $request->boolean('auto_approve_demo');
+
+        DB::transaction(function () use ($request, $setting, $bankId, $bankName, $newAccountNo, $newAccountName, $validated, $newAutoApprove, $oldSnapshot) {
+            $setting->update([
+                'bank_id' => $bankId,
+                'bank_name' => $bankName,
+                'account_no' => $newAccountNo,
+                'account_name' => $newAccountName,
+                'qr_template' => $validated['qr_template'],
+                'auto_approve_demo' => $newAutoApprove,
+            ]);
+
+            $newSnapshot = [
+                'bank_id' => $setting->bank_id,
+                'bank_name' => $setting->bank_name,
+                'account_no_masked' => AuditLogService::maskAccountNumber($setting->account_no),
+                'account_name' => $setting->account_name,
+                'qr_template' => $setting->qr_template,
+                'auto_approve_demo' => (bool) $setting->auto_approve_demo,
+            ];
+
+            $this->auditLogService->record(
+                actor: $request->user(),
+                action: 'bank_setting.updated',
+                targetType: 'bank_setting',
+                targetId: (int) $setting->id,
+                oldValues: $oldSnapshot,
+                newValues: $newSnapshot,
+                note: 'Cập nhật cấu hình VietQR'.($oldSnapshot['auto_approve_demo'] !== $newSnapshot['auto_approve_demo']
+                    ? ($newSnapshot['auto_approve_demo'] ? ' (Bật Demo tự duyệt)' : ' (Tắt Demo tự duyệt)')
+                    : ''),
+                ipAddress: $request->ip(),
+            );
+        });
 
         return redirect()->route('admin.bank-settings.edit')
             ->with('success', 'Đã lưu cấu hình tài khoản ngân hàng VietQR thành công.');

@@ -6,14 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\PointTransaction;
 use App\Models\Product;
 use App\Models\Voucher;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class VoucherController extends Controller
 {
+    public function __construct(
+        protected AuditLogService $auditLogService,
+    ) {}
+
     public function index(): View
     {
         $vouchers = Voucher::with('freeProduct')
@@ -59,16 +65,69 @@ class VoucherController extends Controller
     {
         $voucher = Voucher::findOrFail($id);
         $payload = $this->validateAndNormalize($request, $voucher->id);
-        $voucher->update($payload);
+
+        $oldSnapshot = [
+            'code' => $voucher->code,
+            'name' => $voucher->name,
+            'type' => $voucher->type,
+            'discount_value' => (int) $voucher->discount_value,
+            'max_discount' => $voucher->max_discount !== null ? (int) $voucher->max_discount : null,
+            'free_product_id' => $voucher->free_product_id,
+            'points_required' => (int) $voucher->points_required,
+            'min_order_amount' => (int) $voucher->min_order_amount,
+            'is_active' => (bool) $voucher->is_active,
+        ];
+
+        DB::transaction(function () use ($request, $voucher, $payload, $oldSnapshot) {
+            $voucher->update($payload);
+
+            $newSnapshot = [
+                'code' => $voucher->code,
+                'name' => $voucher->name,
+                'type' => $voucher->type,
+                'discount_value' => (int) $voucher->discount_value,
+                'max_discount' => $voucher->max_discount !== null ? (int) $voucher->max_discount : null,
+                'free_product_id' => $voucher->free_product_id,
+                'points_required' => (int) $voucher->points_required,
+                'min_order_amount' => (int) $voucher->min_order_amount,
+                'is_active' => (bool) $voucher->is_active,
+            ];
+
+            $this->auditLogService->record(
+                actor: $request->user(),
+                action: 'voucher.updated',
+                targetType: 'voucher',
+                targetId: (int) $voucher->id,
+                oldValues: $oldSnapshot,
+                newValues: $newSnapshot,
+                note: "Cập nhật voucher {$voucher->code}",
+                ipAddress: $request->ip(),
+            );
+        });
 
         return redirect()->route('admin.vouchers.index')
             ->with('success', "Đã cập nhật ưu đãi \"{$voucher->code}\".");
     }
 
-    public function toggle(int $id): RedirectResponse
+    public function toggle(Request $request, int $id): RedirectResponse
     {
         $voucher = Voucher::findOrFail($id);
-        $voucher->update(['is_active' => ! $voucher->is_active]);
+        $oldActive = (bool) $voucher->is_active;
+
+        DB::transaction(function () use ($request, $voucher, $oldActive) {
+            $voucher->update(['is_active' => ! $oldActive]);
+
+            $this->auditLogService->record(
+                actor: $request->user(),
+                action: 'voucher.updated',
+                targetType: 'voucher',
+                targetId: (int) $voucher->id,
+                oldValues: ['code' => $voucher->code, 'is_active' => $oldActive],
+                newValues: ['code' => $voucher->code, 'is_active' => (bool) $voucher->is_active],
+                note: ($voucher->is_active ? 'Mở' : 'Tạm ngưng')." voucher {$voucher->code}",
+                ipAddress: $request->ip(),
+            );
+        });
 
         $stateLabel = $voucher->is_active ? 'Đang mở đổi thưởng' : 'Đã tạm ngưng';
 
@@ -80,7 +139,7 @@ class VoucherController extends Controller
      * Chặn khi đang có khách giữ mã chưa sử dụng trong ví (khách đã bỏ điểm ra đổi),
      * để không làm mất quyền lợi của khách. Voucher chỉ có lịch sử đã dùng thì vẫn được xóa mềm.
      */
-    public function destroy(int $id): RedirectResponse
+    public function destroy(Request $request, int $id): RedirectResponse
     {
         $voucher = Voucher::findOrFail($id);
 
@@ -93,7 +152,27 @@ class VoucherController extends Controller
         }
 
         $code = $voucher->code;
-        $voucher->delete();
+        DB::transaction(function () use ($request, $voucher, $code) {
+            $snapshot = [
+                'code' => $code,
+                'name' => $voucher->name,
+                'type' => $voucher->type,
+                'points_required' => (int) $voucher->points_required,
+            ];
+            $voucherId = (int) $voucher->id;
+            $voucher->delete();
+
+            $this->auditLogService->record(
+                actor: $request->user(),
+                action: 'voucher.deleted',
+                targetType: 'voucher',
+                targetId: $voucherId,
+                oldValues: $snapshot,
+                newValues: ['deleted' => true, 'permanent' => false],
+                note: "Xóa mềm voucher {$code}",
+                ipAddress: $request->ip(),
+            );
+        });
 
         return redirect()->route('admin.vouchers.index')
             ->with('success', "Đã chuyển voucher \"{$code}\" vào thùng rác.");
@@ -133,7 +212,7 @@ class VoucherController extends Controller
     /**
      * DELETE /project/vouchers/{id}/force — Xóa vĩnh viễn (chỉ khi chưa từng có khách đổi / chưa có giao dịch điểm).
      */
-    public function forceDestroy(int $id): RedirectResponse
+    public function forceDestroy(Request $request, int $id): RedirectResponse
     {
         $voucher = Voucher::onlyTrashed()->findOrFail($id);
 
@@ -143,7 +222,27 @@ class VoucherController extends Controller
         }
 
         $code = $voucher->code;
-        $voucher->forceDelete();
+        DB::transaction(function () use ($request, $voucher, $code) {
+            $snapshot = [
+                'code' => $code,
+                'name' => $voucher->name,
+                'type' => $voucher->type,
+                'points_required' => (int) $voucher->points_required,
+            ];
+            $voucherId = (int) $voucher->id;
+            $voucher->forceDelete();
+
+            $this->auditLogService->record(
+                actor: $request->user(),
+                action: 'voucher.deleted',
+                targetType: 'voucher',
+                targetId: $voucherId,
+                oldValues: $snapshot,
+                newValues: ['deleted' => true, 'permanent' => true],
+                note: "Xóa vĩnh viễn voucher {$code}",
+                ipAddress: $request->ip(),
+            );
+        });
 
         return redirect()->route('admin.vouchers.trash')
             ->with('success', "Đã xóa vĩnh viễn voucher \"{$code}\".");

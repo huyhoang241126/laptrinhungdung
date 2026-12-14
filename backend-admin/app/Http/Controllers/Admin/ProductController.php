@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Voucher;
+use App\Services\AuditLogService;
 use App\Services\MenuSuggestionService;
 use App\Services\ProductManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +22,8 @@ use Illuminate\View\View;
 class ProductController extends Controller
 {
     public function __construct(
-        protected ProductManagementService $productManagementService
+        protected ProductManagementService $productManagementService,
+        protected AuditLogService $auditLogService,
     ) {}
 
     public function index(Request $request): View
@@ -123,16 +126,35 @@ class ProductController extends Controller
             $imagePath = $newPath;
         }
 
-        $product->update([
-            'category_id' => $validated['category_id'],
-            'name' => $validated['name'],
-            'description' => isset($validated['description']) && trim((string) $validated['description']) !== ''
-                ? trim((string) $validated['description'])
-                : null,
-            'price' => $validated['price'],
-            'status' => $validated['status'],
-            'image_path' => $imagePath,
-        ]);
+        $oldPrice = (int) $product->price;
+        $oldName = (string) $product->name;
+
+        DB::transaction(function () use ($request, $product, $validated, $imagePath, $oldPrice, $oldName) {
+            $product->update([
+                'category_id' => $validated['category_id'],
+                'name' => $validated['name'],
+                'description' => isset($validated['description']) && trim((string) $validated['description']) !== ''
+                    ? trim((string) $validated['description'])
+                    : null,
+                'price' => $validated['price'],
+                'status' => $validated['status'],
+                'image_path' => $imagePath,
+            ]);
+
+            $newPrice = (int) $product->price;
+            if ($oldPrice !== $newPrice) {
+                $this->auditLogService->record(
+                    actor: $request->user(),
+                    action: 'product.price_updated',
+                    targetType: 'product',
+                    targetId: (int) $product->id,
+                    oldValues: ['name' => $oldName, 'price' => $oldPrice],
+                    newValues: ['name' => $product->name, 'price' => $newPrice],
+                    note: "Đổi giá món {$product->name}",
+                    ipAddress: $request->ip(),
+                );
+            }
+        });
 
         return redirect()->route('admin.products.index')
             ->with('success', "Đã cập nhật món \"{$product->name}\".");

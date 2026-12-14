@@ -859,6 +859,8 @@ class PrepaidOrderService
 
             $cleanReason = trim($reason) !== '' ? trim($reason) : 'Hoàn tiền hủy đơn tại quầy';
             $tableId = $lockedOrder->table_id;
+            $oldStatus = $lockedOrder->status;
+            $oldPaymentStatus = $lockedOrder->payment_status;
 
             Refund::create([
                 'order_id' => $lockedOrder->id,
@@ -878,6 +880,28 @@ class PrepaidOrderService
                 'customer_voucher_id' => null,
                 'expires_at' => null,
             ]);
+
+            app(AuditLogService::class)->record(
+                actor: $staff,
+                action: 'order.refunded',
+                targetType: 'order',
+                targetId: (int) $lockedOrder->id,
+                oldValues: [
+                    'order_code' => $lockedOrder->order_code,
+                    'status' => $oldStatus,
+                    'payment_status' => $oldPaymentStatus,
+                ],
+                newValues: [
+                    'order_code' => $lockedOrder->order_code,
+                    'status' => 'cancelled',
+                    'payment_status' => 'refunded',
+                    'refund_amount' => (int) $lockedOrder->final_amount,
+                    'points_clawed_back' => $pointsClawedBack,
+                    'points_shortfall' => $pointsShortfall,
+                ],
+                note: $cleanReason,
+                ipAddress: request()?->ip(),
+            );
 
             $this->releaseTableIfNoActiveOrders($tableId, $lockedOrder->id, $lockedOrder->order_date);
 

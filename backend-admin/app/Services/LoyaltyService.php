@@ -121,13 +121,14 @@ class LoyaltyService
 
         return DB::transaction(function () use ($customer, $cleanTarget, $reason, $admin) {
             $lockedCustomer = Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
-            $delta = $cleanTarget - (int) $lockedCustomer->points;
+            $oldPoints = (int) $lockedCustomer->points;
+            $delta = $cleanTarget - $oldPoints;
 
             if ($delta === 0) {
                 return null;
             }
 
-            return $this->applyPointDelta(
+            $tx = $this->applyPointDelta(
                 $lockedCustomer,
                 'admin_adjust',
                 $delta,
@@ -136,6 +137,20 @@ class LoyaltyService
                 null,
                 $admin?->id
             );
+
+            $lockedCustomer->refresh();
+            app(AuditLogService::class)->record(
+                actor: $admin ?? request()?->user(),
+                action: 'customer.points_adjusted',
+                targetType: 'customer',
+                targetId: (int) $lockedCustomer->id,
+                oldValues: ['name' => $lockedCustomer->name, 'phone' => $lockedCustomer->phone, 'points' => $oldPoints],
+                newValues: ['name' => $lockedCustomer->name, 'phone' => $lockedCustomer->phone, 'points' => (int) $lockedCustomer->points, 'delta' => $delta],
+                note: $reason,
+                ipAddress: request()?->ip(),
+            );
+
+            return $tx;
         });
     }
 

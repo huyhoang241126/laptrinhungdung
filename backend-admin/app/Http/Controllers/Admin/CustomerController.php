@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\PointTransaction;
 use App\Models\Setting;
+use App\Services\AuditLogService;
 use App\Services\CustomerPasswordService;
 use App\Services\LoyaltyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -20,6 +22,7 @@ class CustomerController extends Controller
     public function __construct(
         protected LoyaltyService $loyaltyService,
         protected CustomerPasswordService $passwordService,
+        protected AuditLogService $auditLogService,
     ) {}
 
     public function index(Request $request): View
@@ -204,18 +207,37 @@ class CustomerController extends Controller
         return back()->with('success', 'Đã cập nhật cấu hình Hạng thành viên, Hệ số nhân điểm và Quà sinh nhật.');
     }
 
-    public function toggleLock(int $id): RedirectResponse
+    public function toggleLock(Request $request, int $id): RedirectResponse
     {
         $customer = Customer::findOrFail($id);
+        $oldStatus = (string) $customer->status;
 
-        if ($customer->status === 'locked') {
-            $customer->update(['status' => 'active']);
-            $msg = "Đã mở khóa tài khoản khách hàng \"{$customer->name}\".";
-        } else {
-            $customer->update(['status' => 'locked']);
-            $customer->tokens()->delete();
-            $msg = "Đã khóa tài khoản khách hàng \"{$customer->name}\" và thu hồi toàn bộ phiên đăng nhập Mobile.";
-        }
+        $msg = DB::transaction(function () use ($request, $customer, $oldStatus) {
+            if ($oldStatus === 'locked') {
+                $customer->update(['status' => 'active']);
+                $revokedCount = 0;
+                $msg = "Đã mở khóa tài khoản khách hàng \"{$customer->name}\".";
+                $note = "Mở khóa tài khoản khách hàng {$customer->name}";
+            } else {
+                $customer->update(['status' => 'locked']);
+                $revokedCount = (int) $customer->tokens()->delete();
+                $msg = "Đã khóa tài khoản khách hàng \"{$customer->name}\" và thu hồi toàn bộ phiên đăng nhập Mobile.";
+                $note = "Khóa tài khoản khách hàng {$customer->name}";
+            }
+
+            $this->auditLogService->record(
+                actor: $request->user(),
+                action: 'customer.lock_toggled',
+                targetType: 'customer',
+                targetId: (int) $customer->id,
+                oldValues: ['name' => $customer->name, 'phone' => $customer->phone, 'status' => $oldStatus],
+                newValues: ['name' => $customer->name, 'phone' => $customer->phone, 'status' => $customer->status, 'tokens_revoked' => $revokedCount],
+                note: $note,
+                ipAddress: $request->ip(),
+            );
+
+            return $msg;
+        });
 
         return back()->with('success', $msg);
     }
