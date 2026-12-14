@@ -3,16 +3,22 @@
 namespace App\Http\Controllers\Api\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\ChangeCustomerPasswordRequest;
 use App\Http\Requests\Customer\UpdateCustomerProfileRequest;
 use App\Http\Resources\Customer\CustomerResource;
 use App\Models\Customer;
+use App\Services\CustomerPasswordService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class CustomerAuthController extends Controller
 {
+    public function __construct(
+        protected CustomerPasswordService $passwordService,
+    ) {}
     /**
      * POST /api/customer/register
      */
@@ -178,12 +184,47 @@ class CustomerAuthController extends Controller
     }
 
     /**
+     * POST /api/customer/change-password
+     * Yêu cầu mật khẩu hiện tại, xóa cờ must_change_password và thu hồi mọi token ở thiết bị khác.
+     */
+    public function changePassword(ChangeCustomerPasswordRequest $request): JsonResponse
+    {
+        /** @var Customer $customer */
+        $customer = $request->user();
+        $validated = $request->validated();
+
+        $accessToken = $customer->currentAccessToken();
+        $currentToken = $accessToken instanceof PersonalAccessToken ? $accessToken : null;
+
+        $updatedCustomer = $this->passwordService->changePassword(
+            customer: $customer,
+            currentPassword: $validated['current_password'],
+            newPassword: $validated['new_password'],
+            currentToken: $currentToken,
+        );
+
+        $updatedCustomer->loadCount([
+            'customerVouchers as unused_vouchers_count' => fn ($q) => $q
+                ->where('status', 'unused')
+                ->where(fn ($sub) => $sub->whereNull('expires_at')->orWhere('expires_at', '>', now())),
+        ]);
+
+        $customerData = (new CustomerResource($updatedCustomer))->resolve($request);
+
+        return response()->json([
+            'message' => 'Đổi mật khẩu thành công. Các thiết bị đăng nhập khác đã được đăng xuất.',
+            'customer' => $customerData,
+            'data' => $customerData,
+        ]);
+    }
+
+    /**
      * PUT /api/customer/profile
-     * Bảo mật bắt buộc: Cấm khách tự sửa trường 'points', 'lifetime_points' hoặc 'status' (trả 403).
+     * Bảo mật bắt buộc: Cấm khách tự sửa trường 'points', 'lifetime_points', 'status' hoặc 'must_change_password' (trả 403).
      */
     public function updateProfile(Request $request): JsonResponse
     {
-        if ($request->hasAny(['points', 'lifetime_points', 'status', 'birthday_voucher_year'])) {
+        if ($request->hasAny(['points', 'lifetime_points', 'status', 'birthday_voucher_year', 'must_change_password'])) {
             return response()->json([
                 'message' => 'Bạn không có quyền tự thay đổi điểm tích lũy hoặc trạng thái tài khoản.',
             ], 403);
@@ -199,15 +240,14 @@ class CustomerAuthController extends Controller
 
         $nextPassword = $validated['new_password'] ?? $validated['password'] ?? null;
         if ($nextPassword !== null) {
-            if (! Hash::check($validated['current_password'], $customer->password)) {
-                return response()->json([
-                    'message' => 'Mật khẩu hiện tại không chính xác.',
-                    'errors' => [
-                        'current_password' => ['Mật khẩu hiện tại không chính xác.'],
-                    ],
-                ], 422);
-            }
-            $customer->password = $nextPassword;
+            $accessToken = $customer->currentAccessToken();
+            $currentToken = $accessToken instanceof PersonalAccessToken ? $accessToken : null;
+            $customer = $this->passwordService->changePassword(
+                customer: $customer,
+                currentPassword: $validated['current_password'],
+                newPassword: $nextPassword,
+                currentToken: $currentToken,
+            );
         }
 
         if (isset($validated['name'])) {

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureCustomerIsActive;
+use App\Http\Middleware\EnsureCustomerPasswordChanged;
 use App\Http\Middleware\EnsureIsAdmin;
 use App\Http\Middleware\EnsureWebStaffOrAdmin;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'web.staff' => EnsureWebStaffOrAdmin::class,
             'active' => EnsureAccountActive::class,
             'customer.active' => EnsureCustomerIsActive::class,
+            'customer.password_changed' => EnsureCustomerPasswordChanged::class,
         ]);
 
         // Trang web quản trị: chưa đăng nhập → /project/login (API trả 401 JSON).

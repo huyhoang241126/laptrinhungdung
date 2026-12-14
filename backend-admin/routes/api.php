@@ -28,32 +28,39 @@ Route::prefix('customer')->group(function () {
 
     // Các route yêu cầu Bearer Token của Customer đang hoạt động ('customer.active')
     Route::middleware(['auth:sanctum', 'customer.active'])->group(function () {
+        // Các route vẫn được phép khi must_change_password = true
         Route::post('logout', [CustomerAuthController::class, 'logout']);
         Route::get('profile', [CustomerAuthController::class, 'profile']);
-        Route::put('profile', [CustomerAuthController::class, 'updateProfile']);
+        Route::post('change-password', [CustomerAuthController::class, 'changePassword'])
+            ->middleware('throttle:5,1');
 
-        // Quét QR Bàn & Thực đơn
-        Route::get('tables/verify-qr', [CustomerCatalogController::class, 'verifyQr']);
-        Route::get('categories', [CustomerCatalogController::class, 'categories']);
-        Route::get('products', [CustomerCatalogController::class, 'products']);
-        Route::get('products/{id}', [CustomerCatalogController::class, 'show'])->whereNumber('id');
+        // Toàn bộ các route nghiệp vụ còn lại yêu cầu đã đổi mật khẩu tạm (trả 428 nếu chưa đổi)
+        Route::middleware('customer.password_changed')->group(function () {
+            Route::put('profile', [CustomerAuthController::class, 'updateProfile']);
 
-        // Tích điểm, Hạng thành viên, Lịch sử điểm & Đổi Voucher
-        Route::get('vouchers', [CustomerLoyaltyController::class, 'vouchers']);
-        Route::post('vouchers/{id}/redeem', [CustomerLoyaltyController::class, 'redeem'])
-            ->whereNumber('id')
-            ->middleware('throttle:20,1');
-        Route::get('my-vouchers', [CustomerLoyaltyController::class, 'myVouchers']);
-        Route::get('point-transactions', [CustomerLoyaltyController::class, 'pointTransactions']);
+            // Quét QR Bàn & Thực đơn
+            Route::get('tables/verify-qr', [CustomerCatalogController::class, 'verifyQr']);
+            Route::get('categories', [CustomerCatalogController::class, 'categories']);
+            Route::get('products', [CustomerCatalogController::class, 'products']);
+            Route::get('products/{id}', [CustomerCatalogController::class, 'show'])->whereNumber('id');
 
-        // Đặt món Trả trước (VietQR / Voucher 0đ) & Theo dõi tiến trình pha chế
-        Route::get('orders', [CustomerOrderController::class, 'index']);
-        Route::post('orders', [CustomerOrderController::class, 'store'])->middleware('throttle:30,1');
-        Route::get('orders/{id}', [CustomerOrderController::class, 'show'])->whereNumber('id');
-        Route::post('orders/{id}/confirm-transfer', [CustomerOrderController::class, 'confirmTransfer'])
-            ->whereNumber('id')
-            ->middleware('throttle:20,1');
-        Route::post('orders/{id}/cancel', [CustomerOrderController::class, 'cancel'])->whereNumber('id');
+            // Tích điểm, Hạng thành viên, Lịch sử điểm & Đổi Voucher
+            Route::get('vouchers', [CustomerLoyaltyController::class, 'vouchers']);
+            Route::post('vouchers/{id}/redeem', [CustomerLoyaltyController::class, 'redeem'])
+                ->whereNumber('id')
+                ->middleware('throttle:20,1');
+            Route::get('my-vouchers', [CustomerLoyaltyController::class, 'myVouchers']);
+            Route::get('point-transactions', [CustomerLoyaltyController::class, 'pointTransactions']);
+
+            // Đặt món Trả trước (VietQR / Voucher 0đ) & Theo dõi tiến trình pha chế
+            Route::get('orders', [CustomerOrderController::class, 'index']);
+            Route::post('orders', [CustomerOrderController::class, 'store'])->middleware('throttle:30,1');
+            Route::get('orders/{id}', [CustomerOrderController::class, 'show'])->whereNumber('id');
+            Route::post('orders/{id}/confirm-transfer', [CustomerOrderController::class, 'confirmTransfer'])
+                ->whereNumber('id')
+                ->middleware('throttle:20,1');
+            Route::post('orders/{id}/cancel', [CustomerOrderController::class, 'cancel'])->whereNumber('id');
+        });
     });
 });
 
