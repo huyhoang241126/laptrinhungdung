@@ -11,6 +11,7 @@ const DEFAULT_ENV_URL = normalizeServerUrl(process.env.EXPO_PUBLIC_API_URL || ''
 
 let activeServerUrl = DEFAULT_ENV_URL;
 let sessionExpiredHandler = null;
+let passwordChangeRequiredHandler = null;
 
 export function getServerUrl() {
   return activeServerUrl;
@@ -18,6 +19,10 @@ export function getServerUrl() {
 
 export function setSessionExpiredHandler(fn) {
   sessionExpiredHandler = fn;
+}
+
+export function setPasswordChangeRequiredHandler(fn) {
+  passwordChangeRequiredHandler = fn;
 }
 
 export async function initApiServerUrl() {
@@ -144,7 +149,19 @@ api.interceptors.response.use(
       url.endsWith('/customer/logout');
 
     const status = error.response?.status;
+    const errorCode = error.response?.data?.code;
     const serverMsg = String(error.response?.data?.message || '');
+
+    // 428 Precondition Required: khách đang dùng mật khẩu tạm, KHÔNG tự đăng xuất mà điều hướng sang Đổi mật khẩu
+    if (status === 428 && errorCode === 'password_change_required') {
+      if (typeof passwordChangeRequiredHandler === 'function') {
+        await passwordChangeRequiredHandler(
+          serverMsg || 'Bạn cần đổi mật khẩu tạm trước khi tiếp tục sử dụng ứng dụng.'
+        );
+      }
+      return Promise.reject(error);
+    }
+
     const isLockedForbidden =
       status === 403 &&
       (serverMsg.toLowerCase().includes('khóa') ||

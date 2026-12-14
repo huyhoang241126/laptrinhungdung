@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import api, {
   initApiServerUrl,
+  setPasswordChangeRequiredHandler,
   setSessionExpiredHandler,
   updateApiServerUrl,
 } from '../services/api';
@@ -20,12 +21,14 @@ const AuthContext = createContext({
   needsServerConfig: true,
   token: null,
   customer: null,
+  mustChangePassword: false,
   authNotice: null,
   setAuthNotice: () => {},
   saveServerConfig: async () => {},
   login: async () => {},
   register: async () => {},
   logout: async () => {},
+  changePassword: async () => {},
   refreshProfile: async () => {},
   setCustomer: () => {},
 });
@@ -55,10 +58,21 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const handlePasswordChangeRequired = useCallback((noticeMessage = null) => {
+    setCustomer((prev) => (prev ? { ...prev, must_change_password: true } : prev));
+    if (noticeMessage) {
+      setAuthNotice(noticeMessage);
+    }
+  }, []);
+
   useEffect(() => {
     setSessionExpiredHandler(handleForceLogout);
-    return () => setSessionExpiredHandler(null);
-  }, [handleForceLogout]);
+    setPasswordChangeRequiredHandler(handlePasswordChangeRequired);
+    return () => {
+      setSessionExpiredHandler(null);
+      setPasswordChangeRequiredHandler(null);
+    };
+  }, [handleForceLogout, handlePasswordChangeRequired]);
 
   const refreshProfile = useCallback(async () => {
     const res = await api.get('/customer/profile');
@@ -179,6 +193,25 @@ export function AuthProvider({ children }) {
     return res.data;
   }, []);
 
+  const changePassword = useCallback(
+    async (currentPassword, newPassword, newPasswordConfirmation) => {
+      const res = await api.post('/customer/change-password', {
+        current_password: String(currentPassword || ''),
+        new_password: String(newPassword || ''),
+        new_password_confirmation: String(newPasswordConfirmation || ''),
+      });
+      const updatedCustomer = res.data?.customer ?? res.data?.data ?? null;
+      if (updatedCustomer) {
+        setCustomer(updatedCustomer);
+      } else {
+        setCustomer((prev) => (prev ? { ...prev, must_change_password: false } : prev));
+      }
+      setAuthNotice(null);
+      return res.data;
+    },
+    []
+  );
+
   const logout = useCallback(async () => {
     try {
       await api.post('/customer/logout');
@@ -189,6 +222,8 @@ export function AuthProvider({ children }) {
     }
   }, [handleForceLogout]);
 
+  const mustChangePassword = Boolean(customer?.must_change_password);
+
   const value = useMemo(
     () => ({
       isLoading,
@@ -196,12 +231,14 @@ export function AuthProvider({ children }) {
       needsServerConfig,
       token,
       customer,
+      mustChangePassword,
       authNotice,
       setAuthNotice,
       saveServerConfig,
       login,
       register,
       logout,
+      changePassword,
       refreshProfile,
       setCustomer,
     }),
@@ -211,11 +248,13 @@ export function AuthProvider({ children }) {
       needsServerConfig,
       token,
       customer,
+      mustChangePassword,
       authNotice,
       saveServerConfig,
       login,
       register,
       logout,
+      changePassword,
       refreshProfile,
     ]
   );

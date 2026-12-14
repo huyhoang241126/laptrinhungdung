@@ -199,6 +199,10 @@ export default function LoginScreen({ navigation }) {
               onPress={handleLogin}
             />
 
+            <Text style={[styles.forgotHint, { color: theme.mutedForeground }]}>
+              Quên mật khẩu? Liên hệ nhân viên tại quầy để được cấp mật khẩu tạm.
+            </Text>
+
             {SHOW_DEMO_LOGIN ? (
               <View style={styles.demoSection}>
                 <Text style={[styles.demoLabel, { color: theme.mutedForeground }]}>
@@ -311,6 +315,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   demoChipText: { fontSize: 13, fontWeight: '700' },
+  forgotHint: { fontSize: 13, textAlign: 'center', lineHeight: 18 },
   switchLink: { alignItems: 'center', paddingVertical: 6 },
   switchLinkText: { fontSize: 15, fontWeight: '700' },
 });

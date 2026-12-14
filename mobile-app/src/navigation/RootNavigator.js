@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import CartScreen from '../screens/CartScreen';
+import ChangePasswordScreen from '../screens/ChangePasswordScreen';
 import LoginScreen from '../screens/LoginScreen';
 import OrderDetailScreen from '../screens/OrderDetailScreen';
 import PaymentQrScreen from '../screens/PaymentQrScreen';
@@ -19,7 +20,7 @@ const Stack = createNativeStackNavigator();
 
 export default function RootNavigator() {
   const theme = useTheme();
-  const { isLoading, serverUrl, needsServerConfig, token } = useAuth();
+  const { isLoading, serverUrl, needsServerConfig, token, mustChangePassword } = useAuth();
 
   if (isLoading) {
     return (
@@ -58,6 +59,11 @@ export default function RootNavigator() {
             <Stack.Screen name="Register" component={RegisterScreen} />
             <Stack.Screen name="ServerConfigModal" component={ServerConfigScreen} />
           </>
+        ) : mustChangePassword ? (
+          <>
+            <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+            <Stack.Screen name="ServerConfigModal" component={ServerConfigScreen} />
+          </>
         ) : (
           <>
             <Stack.Screen name="MainTabs" component={MainTabs} />
@@ -66,6 +72,7 @@ export default function RootNavigator() {
             <Stack.Screen name="PaymentQr" component={PaymentQrScreen} />
             <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
             <Stack.Screen name="PointHistory" component={PointHistoryScreen} />
+            <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
             <Stack.Screen name="ServerConfigModal" component={ServerConfigScreen} />
           </>
         )}

@@ -27,16 +27,12 @@ export default function ProfileScreen({ navigation }) {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [nameInput, setNameInput] = useState(customer?.name || '');
   const [birthdayInput, setBirthdayInput] = useState(customer?.birthday || '');
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState(null);
 
   const openEditModal = () => {
     setNameInput(customer?.name || '');
     setBirthdayInput(customer?.birthday || '');
-    setCurrentPassword('');
-    setNewPassword('');
     setFormError(null);
     setEditModalOpen(true);
   };
@@ -58,19 +54,6 @@ export default function ProfileScreen({ navigation }) {
       name: nameInput.trim(),
       birthday: trimmedBirthday || null,
     };
-
-    if (newPassword) {
-      if (!currentPassword) {
-        setFormError('Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu mới.');
-        return;
-      }
-      if (newPassword.length < 6) {
-        setFormError('Mật khẩu mới phải từ 6 ký tự trở lên.');
-        return;
-      }
-      payload.current_password = currentPassword;
-      payload.new_password = newPassword;
-    }
 
     setSaving(true);
     try {
@@ -145,10 +128,17 @@ export default function ProfileScreen({ navigation }) {
           />
 
           <Button
-            title="Cập nhật Họ tên, Ngày sinh & Mật khẩu"
+            title="Cập nhật Họ tên & Ngày sinh"
             icon="create-outline"
             variant="outline"
             onPress={openEditModal}
+          />
+
+          <Button
+            title="Đổi mật khẩu"
+            icon="key-outline"
+            variant="outline"
+            onPress={() => navigation.navigate('ChangePassword')}
           />
         </Card>
 
@@ -218,7 +208,7 @@ export default function ProfileScreen({ navigation }) {
         />
       </ScrollView>
 
-      {/* Modal sửa họ tên, ngày sinh & đổi mật khẩu */}
+      {/* Modal sửa họ tên & ngày sinh */}
       <Modal
         visible={editModalOpen}
         transparent
@@ -264,40 +254,6 @@ export default function ProfileScreen({ navigation }) {
               onChangeText={setBirthdayInput}
               placeholder="VD: 2003-08-20"
               placeholderTextColor={theme.mutedForeground}
-              style={[
-                styles.input,
-                {
-                  backgroundColor: theme.background,
-                  borderColor: theme.border,
-                  color: theme.foreground,
-                },
-              ]}
-            />
-
-            <Text style={[styles.label, { color: theme.cardForeground }]}>
-              Đổi mật khẩu mới (để trống nếu không đổi)
-            </Text>
-            <TextInput
-              value={currentPassword}
-              onChangeText={setCurrentPassword}
-              placeholder="Mật khẩu hiện tại"
-              placeholderTextColor={theme.mutedForeground}
-              secureTextEntry
-              style={[
-                styles.input,
-                {
-                  backgroundColor: theme.background,
-                  borderColor: theme.border,
-                  color: theme.foreground,
-                },
-              ]}
-            />
-            <TextInput
-              value={newPassword}
-              onChangeText={setNewPassword}
-              placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
-              placeholderTextColor={theme.mutedForeground}
-              secureTextEntry
               style={[
                 styles.input,
                 {
