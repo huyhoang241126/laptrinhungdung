@@ -9,6 +9,9 @@
         <p class="text-muted small mb-0">Quản lý danh sách đồ uống, bánh ngọt, tải ảnh an toàn (chặn SVG) và gạt nhanh trạng thái Còn hàng / Hết hàng 1 chạm.</p>
     </div>
     <div class="d-flex gap-2">
+        <a href="{{ route('public.menu') }}" target="_blank" rel="noopener" class="btn btn-outline-dark rounded-pill px-3">
+            <i class="bi bi-printer me-1"></i>Xem / In Menu
+        </a>
         <a href="{{ route('admin.products.trash') }}" class="btn btn-outline-secondary rounded-pill px-3">
             <i class="bi bi-trash3 me-1"></i>Thùng rác ({{ \App\Models\Product::onlyTrashed()->count() }})
         </a>

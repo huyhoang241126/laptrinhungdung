@@ -14,8 +14,12 @@ use App\Http\Controllers\Admin\ProductOptionController;
 use App\Http\Controllers\Admin\TableController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoucherController;
+use App\Http\Controllers\PublicMenuController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+
+// Thực đơn công khai đặt tại quầy (hỗ trợ xem web & In A4 / Xuất PDF)
+Route::get('/menu', [PublicMenuController::class, 'index'])->name('public.menu');
 
 Route::get('/', function () {
     if (Auth::check() && Auth::user()?->isStaff()) {
@@ -69,6 +73,7 @@ Route::prefix('project')->group(function () {
         // Bàn ăn, In QR, Đổi QR chống spam & Trả bàn trống
         Route::prefix('tables')->name('admin.tables.')->group(function () {
             Route::get('/', [TableController::class, 'index'])->name('index');
+            Route::get('/{id}/current-orders', [TableController::class, 'currentOrders'])->whereNumber('id')->name('current-orders');
             Route::get('/qr-print-all', [TableController::class, 'qrPrintAll'])->name('qr-print-all');
             Route::get('/{id}/qr-print', [TableController::class, 'qrPrint'])->whereNumber('id')->name('qr-print');
             Route::post('/{id}/regenerate-qr', [TableController::class, 'regenerateQr'])->whereNumber('id')->name('regenerate-qr');

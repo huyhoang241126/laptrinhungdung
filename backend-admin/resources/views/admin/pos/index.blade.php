@@ -71,6 +71,9 @@
         </p>
     </div>
     <div class="d-flex gap-2">
+        <a href="{{ route('public.menu') }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-journal-text me-1"></i>Menu tại quầy
+        </a>
         <a href="{{ route('admin.barista.index') }}" class="btn btn-sm btn-outline-dark rounded-pill px-3">
             <i class="bi bi-fire me-1 text-warning"></i>Màn hình Pha chế
         </a>

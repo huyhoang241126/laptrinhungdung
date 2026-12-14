@@ -75,6 +75,9 @@ laptrinhungdung/
   - Tạo đơn trực tiếp tại quầy bởi nhân viên hoặc quản trị viên (chọn món + tùy chọn Size/Đường/Đá/Topping + ghi chú, lọc theo danh mục & tìm kiếm món).
   - Chọn hình thức **Tại bàn** hoặc **Mang đi** (tự cấp số thứ tự `queue_number` cho cả hai), tìm & gắn khách thành viên theo SĐT để tích điểm, server tự tính giá & chống bấm đúp theo `client_request_id`.
   - Thanh toán **Tiền mặt** (tính tiền thối, vào thẳng cột *Chờ pha chế*) hoặc **VietQR** (hiển thị QR thanh toán, vào cột *Chờ thu tiền* hoặc xác nhận nhận tiền ngay), hỗ trợ mở in **Bill 80mm** và **Tem ly 50x30mm**.
+- **Bản Menu đặt tại quầy (`/menu` — công khai, không cần đăng nhập):**
+  - Tự động đồng bộ danh sách danh mục có món, giá, ảnh và trạng thái **Tạm hết** trực tiếp từ cơ sở dữ liệu; chỉ gộp khung phụ phí Size/Topping theo danh mục khi các món dùng chung giống nhau, phần khác biệt hiển thị ngay dưới từng món.
+  - Hỗ trợ tìm kiếm/lọc nhanh trên màn hình tại quầy và chế độ **In thực đơn A4 / Xuất PDF** (luôn in đủ toàn bộ món kèm ảnh và nhãn `Tạm hết` rõ nét cả khi in đen trắng). Có nút mở nhanh ngay trên `/project/pos` và `/project/products`.
 - **Màn hình Kanban Pha chế Real-time (`/project/barista`):**
   - Tự động polling feed `/project/barista/feed` và phát âm báo khi có đơn mới hoặc khi khách bấm *"Tôi đã chuyển khoản"* (hiển thị nhãn cam **"Khách báo đã CK"**).
   - Quản lý trực quan các cột trạng thái: **Chờ thanh toán** → **Chờ pha chế (`pending`)** → **Đang pha chế (`preparing`)** → **Hoàn tất (`served`)**.
@@ -83,7 +86,7 @@ laptrinhungdung/
   - `/project/orders/{id}/print`: phiếu in nhiệt khổ **80mm** thể hiện đầy đủ tên món, bộ tùy chọn đã chốt giá (`Size L (+7.000đ)`, mức đường, mức đá, topping), ghi chú in đậm, giảm giá voucher và thông tin thanh toán.
   - `/project/orders/{id}/labels`: tem dán ly khổ **50x30mm** cho từng ly để nhân viên dán trực tiếp lên cốc khi pha chế.
 - **Quản lý Bàn ăn, Mã QR & Đặt bàn (`/project/tables`):**
-  - Xem sơ đồ bàn, in thẻ QR từng bàn (`/qr-print`) hoặc in hàng loạt tất cả bàn (`/qr-print-all`).
+  - Xem sơ đồ bàn, **nhấn trực tiếp vào từng thẻ bàn** để mở nhanh danh sách món đang gọi trong phiên hiện tại (kèm tùy chọn/ghi chú) và thời gian chờ thực tế (`Đang chờ món` / `Đã lên đủ`), in thẻ QR từng bàn (`/qr-print`) hoặc in hàng loạt tất cả bàn (`/qr-print-all`).
   - **Tái tạo mã QR chống spam (`/regenerate-qr`)** khi cần đổi token QR của bàn.
   - Trả bàn trống (`/release`), tạo và cập nhật trạng thái đặt bàn trước (`reservations`).
 
@@ -187,7 +190,8 @@ docker compose logs -f app
 docker compose exec app php artisan schedule:list
 ```
 
-- **Web Admin & Pha chế:** `http://127.0.0.1:8000/project/login`
+- **Web Admin, POS & Pha chế:** `http://127.0.0.1:8000/project/login`
+- **Bản Menu tại quầy (Xem / In A4):** `http://127.0.0.1:8000/menu` *(tên quán / địa chỉ / hotline đọc từ bảng `settings` với các key `shop_name`, `shop_address`, `shop_phone`; để trống sẽ tự ẩn)*
 - **API Ping:** `http://127.0.0.1:8000/api/ping`
 
 ### Cách 2: Chạy trực tiếp trên máy Local
