@@ -10,7 +10,8 @@ Thư mục `docs/screenshots/` dùng để lưu ảnh chụp màn hình thực t
 | `mobile-menu-options.png` | Mobile — `MenuScreen` | Thực đơn 15 món kèm ảnh & modal chọn Size/Đường/Đá/Topping |
 | `mobile-vietqr-payment.png` | Mobile — `PaymentQrScreen` | Mã VietQR động có sẵn số tiền & nội dung `COFFEE HD...`, đồng hồ đếm ngược |
 | `mobile-loyalty-rewards.png` | Mobile — `HomeScreen` / `RewardsScreen` | Hạng thành viên (Đồng/Bạc/Vàng), đổi Voucher & lịch sử điểm |
-| `web-dashboard.png` | Web Admin — `/project/dashboard` | KPI hôm nay & biểu đồ doanh thu 7 ngày (Chart.js) |
+| `web-dashboard.png` | Web Admin — `/project/dashboard` | KPI hôm nay & biểu đồ doanh thu 7 ngày (Chart.js cục bộ) |
+| `web-reports.png` | Web Admin — `/project/reports` | Bộ lọc khoảng ngày/thanh toán/loại đơn, 4 KPI, 3 biểu đồ Chart.js offline, Top món & nút Xuất CSV |
 | `web-pos-counter.png` | Web Staff/Admin — `/project/pos` | Màn hình bán tại quầy & tính tiền thối / VietQR |
 | `web-barista-kanban.png` | Web Staff/Admin — `/project/barista` | 4 cột Kanban real-time kèm tùy chọn món & nút xác nhận/hoàn tiền |
 | `web-tables-orders.png` | Web Staff/Admin — `/project/tables` | Sơ đồ bàn QR & Modal "Xem món" hiển thị thời gian chờ |

@@ -5,7 +5,7 @@
 ![Expo](https://img.shields.io/badge/Expo_SDK-~58-000020?logo=expo&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Backend Tests](https://img.shields.io/badge/Backend_Tests-95_passing-2EA44F)
+![Backend Tests](https://img.shields.io/badge/Backend_Tests-100_passing-2EA44F)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm **Web Quản trị, Bán tại quầy POS & Màn hình Pha chế Real-time (Laravel 13)**, **Mobile App Khách hàng (React Native / Expo SDK 58)** và **đóng gói Docker Compose**, hỗ trợ khép kín quy trình: **Khách hàng quét QR bàn (hoặc chọn Mang đi) đặt món trả trước (VietQR chuẩn Napas / Tiền mặt / Voucher 0đ) • Tùy chọn Size/Đường/Đá/Topping chốt snapshot • Tích điểm & Hạng thành viên Loyalty • Màn hình Kanban Pha chế Real-time & In Bill nhiệt 80mm / Tem dán ly 50x30mm**.
@@ -75,14 +75,15 @@ laptrinhungdung/
 │   │   ├── Http/Controllers/       # Admin/*, Api/Customer/*, Api/* (POS), PublicMenuController
 │   │   ├── Http/Middleware/        # EnsureCustomerIsActive, EnsureCustomerPasswordChanged, EnsureAccountActive, EnsureWebStaffOrAdmin, EnsureIsAdmin
 │   │   ├── Models/                 # Eloquent Models (SoftDeletes, AuditLog, OptionGroups, Loyalty...)
-│   │   └── Services/               # LoyaltyService, PrepaidOrderService, CustomerPasswordService, AuditLogService, VietQrService...
+│   │   └── Services/               # LoyaltyService, PrepaidOrderService, ReportService, CustomerPasswordService, AuditLogService, VietQrService...
 │   ├── database/
-│   │   ├── migrations/             # 23 files migration (nguồn chuẩn schema DB)
+│   │   ├── migrations/             # 24 files migration (nguồn chuẩn schema DB)
 │   │   ├── seed-images/products/   # 15 ảnh sản phẩm mẫu JPEG (600x600)
 │   │   └── seeders/                # DatabaseSeeder, ProductOptionSeeder, SettingSeeder, MenuSuggestionSeeder
+│   ├── public/js/vendor/           # Chart.js 4.4.1 cục bộ (chạy biểu đồ offline không cần CDN)
 │   ├── resources/views/            # Giao diện Blade (admin/* và public/menu.blade.php)
 │   ├── routes/                     # web.php, api.php, console.php
-│   └── tests/                      # 18 Feature test suites + 1 Unit test suite (95 tests)
+│   └── tests/                      # 19 Feature test suites + 1 Unit test suite (100 tests)
 ├── mobile-app/                     # Ứng dụng Khách hàng (Expo / React Native)
 │   ├── src/
 │   │   ├── context/                # AuthContext, CartContext, ThemeContext (Light/Dark)
@@ -127,7 +128,11 @@ laptrinhungdung/
 
 ### 3.3. Web Quản trị Hệ thống (`admin` — `/project/*`)
 
-- **Dashboard Tổng quan (`/project/dashboard`):** Thống kê doanh thu hôm nay, số đơn chờ pha chế/duyệt CK, tỷ lệ lấp đầy bàn, tổng quan thực đơn/thành viên, biểu đồ doanh thu 7 ngày qua (`Chart.js`) và danh sách 8 đơn gần nhất.
+- **Dashboard Tổng quan (`/project/dashboard`):** Thống kê doanh thu hôm nay, số đơn chờ pha chế/duyệt CK, tỷ lệ lấp đầy bàn, tổng quan thực đơn/thành viên, biểu đồ doanh thu 7 ngày qua (`Chart.js` cục bộ) và danh sách 8 đơn gần nhất.
+- **Báo cáo Doanh thu Quản trị (`/project/reports` — chỉ `admin`, `staff` nhận `403`):**
+  - Lọc theo khoảng ngày (tối đa `366` ngày), phương thức thanh toán (`VietQR / Tiền mặt / Voucher / Thẻ`) và loại đơn (`Tại bàn / Mang đi`); toàn bộ khung ngày/giờ quy đổi theo múi giờ **`Asia/Ho_Chi_Minh`** và truy vấn tổng hợp bằng SQL `GROUP BY` có chỉ mục tối ưu.
+  - **Định nghĩa doanh thu thống nhất với Dashboard (`Order::scopeRevenueEligible`):** Chỉ tính đơn đã thanh toán (`payment_status = paid`) hoặc hoàn tất (`status = completed`); loại trừ đơn chưa thanh toán (`unpaid`, `pending_verification`), đơn đã hủy (`cancelled`) và đơn đã hoàn tiền (`refunded`); tính theo tổng tiền snapshot đã lưu trên đơn (`final_amount`, `discount_amount`, `order_items.amount`), không tính lại theo giá thực đơn hiện tại.
+  - Thống kê 4 KPI (tổng doanh thu, số đơn, giá trị đơn TB, tổng giảm giá/voucher), biểu đồ theo ngày/khung giờ/phương thức (dùng `public/js/vendor/chart.umd.min.js` chạy offline), bảng Top món bán chạy (giữ nguyên cả món đã xóa mềm `SoftDeletes`) và xuất **CSV UTF-8 kèm BOM** (chống CSV injection cho `=`, `+`, `-`, `@`, ghi nhật ký `audit_logs` khi xuất).
 - **Quản trị Thực đơn & Gợi ý tạo món (`/project/products`, `/project/suggestions/*`):** 15 món mẫu kèm ảnh JPEG 600×600, gợi ý tên/giá/size/topping lưu 1 transaction nguyên tử, upload ảnh chặn tuyệt đối `.svg` (kiểm tra bằng `getimagesize`), gạt nhanh `Còn hàng / Hết hàng`.
 - **Quản trị Danh mục, Voucher, Khách hàng, Nhân sự & Đơn hàng:** CRUD đầy đủ, khóa/mở khóa tài khoản (tự thu hồi Sanctum token), **cấp mật khẩu tạm một lần cho khách hàng** (kèm cờ ép đổi mật khẩu & ghi `audit_logs`), điều chỉnh điểm có lý do ghi sổ cái, cấu hình hạng thành viên & VietQR (`/project/bank-settings`).
 - **Thùng rác & Xóa mềm (`SoftDeletes`):** Áp dụng cho **Sản phẩm, Danh mục, Voucher, Khách hàng** kèm cột sinh ảo `active_key` và `withTrashed()` bảo toàn lịch sử hóa đơn/điểm.
@@ -219,7 +224,7 @@ npx eas build -p android --profile preview
 ## 7. Kiểm thử Tự động
 
 ```bash
-# Kiểm thử toàn bộ Backend (95 tests / 1.862 assertions)
+# Kiểm thử toàn bộ Backend (100 tests / 1.956 assertions)
 cd backend-admin
 php artisan test
 
@@ -233,11 +238,12 @@ npm run lint
 ## 8. Hạn chế đã biết & Hướng phát triển
 
 Các giới hạn kỹ thuật hiện tại (xem chi tiết trong [docs/AUDIT.md](docs/AUDIT.md)):
-- **Bảo mật & vận hành (đã xử lý ở Giai đoạn 2 & 3.1):** Đã gắn `throttle` cho auth/change-password/orders/redeem/confirm-transfer, đặt `SANCTUM_EXPIRATION=10080` (7 ngày), thêm `Idempotency-Key` cho `POST /api/customer/orders` & `redeem`, tách `APP_VARIANT` (`preview` vs `production`) cho `usesCleartextTraffic`, ẩn/hiện tài khoản demo qua biến cấu hình, hiển thị cảnh báo toàn Web Portal khi bật `auto_approve_demo`, và hoàn thiện đổi mật khẩu (thu hồi token thiết bị khác) + admin cấp mật khẩu tạm một lần.
+- **Bảo mật, vận hành & báo cáo (đã xử lý ở Giai đoạn 2, 3.1 & 3.4):** Đã gắn `throttle` cho auth/change-password/orders/redeem/confirm-transfer, đặt `SANCTUM_EXPIRATION=10080` (7 ngày), thêm `Idempotency-Key` cho `POST /api/customer/orders` & `redeem`, tách `APP_VARIANT` (`preview` vs `production`) cho `usesCleartextTraffic`, ẩn/hiện tài khoản demo qua biến cấu hình, hiển thị cảnh báo toàn Web Portal khi bật `auto_approve_demo`, hoàn thiện đổi mật khẩu (thu hồi token thiết bị khác) + admin cấp mật khẩu tạm một lần, và xây dựng trang Báo cáo Quản trị `/project/reports` (Chart.js offline, xuất CSV UTF-8 BOM chống injection, ghi `audit_logs`).
 - **Hạn chế thiết kế hiện tại:**
   - `Idempotency-Key` trên ứng dụng Mobile chỉ lưu trong bộ nhớ phiên chạy hiện tại nên sẽ mất khi ứng dụng bị tắt giữa chừng.
   - Quên mật khẩu áp dụng phương án quản trị viên cấp mật khẩu tạm một lần tại quầy (`/project/customers`, chưa tích hợp gửi OTP SMS/Email tự động).
-- **Tính năng mở rộng đang triển khai (Giai đoạn 3.2+):** Chưa có Push Notification (`expo-notifications`), đặt bàn từ Mobile App, báo cáo doanh thu lọc khoảng ngày + top món + xuất CSV/Excel, giao diện xem nhật ký thao tác `audit_logs` đầy đủ (mới ghi log cấp mật khẩu tạm), và webhook đối soát chuyển khoản tự động (SePay/Casso/payOS).
+  - Xuất báo cáo sử dụng chuẩn CSV UTF-8 có BOM (mở trực tiếp trong Excel) thay vì sinh file `.xlsx` nhị phân nhằm giữ Backend nhẹ, không cài thêm dependency nặng (`phpoffice/phpspreadsheet`).
+- **Tính năng mở rộng đang triển khai (Giai đoạn 3.2, 3.3, 3.5, 3.6):** Chưa có Push Notification (`expo-notifications`), đặt bàn từ Mobile App, giao diện xem nhật ký thao tác `audit_logs` đầy đủ (hiện mới ghi log cấp mật khẩu tạm và xuất báo cáo CSV), và webhook đối soát chuyển khoản tự động (SePay/Casso/payOS).
 - **Kiểm thử tự động & CI:** Mobile App chưa có bộ test Jest / Maestro và repo chưa có workflow GitHub Actions (kế hoạch Giai đoạn 4).
 
 ## Giấy phép

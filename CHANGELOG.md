@@ -4,6 +4,13 @@ Tài liệu ghi nhận các mốc phát triển chính theo chuẩn [Keep a Chan
 
 ## [Unreleased]
 ### Added
+- **Giai đoạn 3.4 (Báo cáo Quản trị & Xuất CSV an toàn):**
+  - Chuẩn hóa múi giờ ứng dụng mặc định sang `Asia/Ho_Chi_Minh` (`APP_TIMEZONE` trong `config/app.php`, `.env.example`, `docker-compose.yml`), thêm chỉ mục báo cáo cho `orders` (`idx_orders_report_filter`) và `order_items` (`idx_order_items_order_product`).
+  - Thống nhất định nghĩa doanh thu giữa Dashboard và Báo cáo qua `Order::scopeRevenueEligible()` (chỉ tính đơn `paid` hoặc `completed`, loại trừ `unpaid`, `pending_verification`, `cancelled`, `refunded`; dùng tổng tiền snapshot đã lưu trên đơn).
+  - Xây dựng trang `/project/reports` (`ReportController`, `ReportFilterRequest`, `ReportService`, chỉ `admin`, `staff` nhận `403`): lọc khoảng ngày tối đa 366 ngày, phương thức thanh toán, loại đơn; thống kê KPI, Top món bán chạy (giữ cả món đã xóa mềm `SoftDeletes`), doanh thu theo ngày và theo khung giờ `00:00`–`23:00` bằng SQL `GROUP BY` theo múi giờ `Asia/Ho_Chi_Minh`.
+  - Đóng gói Chart.js `4.4.1` cục bộ tại `backend-admin/public/js/vendor/chart.umd.min.js` phục vụ biểu đồ offline trên cả Dashboard và `/project/reports`.
+  - Xuất báo cáo CSV UTF-8 có BOM (`GET /project/reports/export`), chống CSV injection cho các ô bắt đầu bằng `=`, `+`, `-`, `@`, `\t`, `\r` và tự động ghi vết vào `audit_logs` (`action = report.exported`).
+  - Bổ sung bộ test `Stage3ReportsTest` (5 tests / 66 assertions) kiểm chứng phân quyền `staff 403`, loại trừ đơn không hợp lệ, snapshot, múi giờ `23:59`/`00:00`, UTF-8 BOM + chống injection và Chart.js offline.
 - **Giai đoạn 3.1 (Đổi mật khẩu & Quên mật khẩu — Cấp mật khẩu tạm):**
   - Thêm cột `customers.must_change_password` (không nằm trong `$fillable`, cập nhật qua `forceFill()`) và bảng `audit_logs` dùng chung (`AuditLog`, `AuditLogService`).
   - Endpoint `POST /api/customer/change-password` (`throttle:5,1`, `ChangeCustomerPasswordRequest`, `CustomerPasswordService`): kiểm tra mật khẩu hiện tại, gỡ cờ `must_change_password`, giữ nguyên token hiện tại và thu hồi toàn bộ Sanctum token ở thiết bị khác.

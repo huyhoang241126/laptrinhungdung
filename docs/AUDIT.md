@@ -136,9 +136,9 @@
 
 ## (d) Độ phủ kiểm thử hiện tại & các phần chưa có test
 
-### 1. Thống kê hiện tại *(Cập nhật sau Giai đoạn 3.1)*
-- **Backend (`backend-admin/tests/`):** 19 file test (**18 Feature + 1 Unit**), tăng từ **89 test / 1.777 assertions** lên **95 test / 1.862 assertions — tất cả đang pass** (bổ sung `Feature/Stage3PasswordManagementTest.php`):
-  - `Unit/CafeCalculatorTest.php`, `Feature/CoffeePosApiTest.php`, `Feature/Stage1SchemaAndSeedTest.php`, `Feature/Stage2ServicesTest.php`, `Feature/Stage2SecurityAndProductionTest.php`, `Feature/Stage3CustomerApiTest.php`, `Feature/Stage3PasswordManagementTest.php`, `Feature/Stage4WebAdminTest.php`, `Feature/StageAProductOptionsTest.php`, `Feature/StageBOrderLifecycleAndPaymentTest.php`, `Feature/StageCLoyaltyCompleteTest.php`, `Feature/StageTrashSoftDeletesTest.php`, `Feature/SecurityAndAdminTest.php`, `Feature/MenuBuilderSuggestionAndDraftTest.php`, `Feature/SizeAndOptionSuggestionTest.php`, `Feature/StaffPosWebTest.php`, `Feature/PublicCounterMenuTest.php`, `Feature/TableQrOverviewTest.php`, `Feature/WebUiSmokeTest.php`.
+### 1. Thống kê hiện tại *(Cập nhật sau Giai đoạn 3.4)*
+- **Backend (`backend-admin/tests/`):** 20 file test (**19 Feature + 1 Unit**), tăng từ **95 test / 1.862 assertions** lên **100 test / 1.956 assertions — tất cả đang pass** (bổ sung `Feature/Stage3ReportsTest.php`):
+  - `Unit/CafeCalculatorTest.php`, `Feature/CoffeePosApiTest.php`, `Feature/Stage1SchemaAndSeedTest.php`, `Feature/Stage2ServicesTest.php`, `Feature/Stage2SecurityAndProductionTest.php`, `Feature/Stage3CustomerApiTest.php`, `Feature/Stage3PasswordManagementTest.php`, `Feature/Stage3ReportsTest.php`, `Feature/Stage4WebAdminTest.php`, `Feature/StageAProductOptionsTest.php`, `Feature/StageBOrderLifecycleAndPaymentTest.php`, `Feature/StageCLoyaltyCompleteTest.php`, `Feature/StageTrashSoftDeletesTest.php`, `Feature/SecurityAndAdminTest.php`, `Feature/MenuBuilderSuggestionAndDraftTest.php`, `Feature/SizeAndOptionSuggestionTest.php`, `Feature/StaffPosWebTest.php`, `Feature/PublicCounterMenuTest.php`, `Feature/TableQrOverviewTest.php`, `Feature/WebUiSmokeTest.php`.
 - **Mobile (`mobile-app/`):** chỉ có `npm run lint` (`expo lint`), **chưa có** Jest / React Native Testing Library hay E2E (Maestro).
 - **CI/CD:** **chưa có** thư mục `.github/workflows/` để chạy test/lint tự động trên push/PR.
 
@@ -152,7 +152,7 @@
 
 ---
 
-## (e) Danh sách lỗi & rủi ro xếp theo mức độ *(Cập nhật trạng thái sau Giai đoạn 3.1)*
+## (e) Danh sách lỗi & rủi ro xếp theo mức độ *(Cập nhật trạng thái sau Giai đoạn 3.4)*
 
 | Mã | Mức độ | Vị trí | Mô tả vấn đề | Trạng thái xử lý |
 | :---: | :---: | :--- | :--- | :--- |
@@ -164,8 +164,8 @@
 | **M1** | **Trung bình** | `docker-compose.yml`, `.env.example` | `db.healthcheck` hardcode `-pcoffee_secret`, có fallback secret trong compose, service `app` chưa có `healthcheck`, song song 2 file `docker-compose.yml`. | **Đã xử lý** (`4ba8c88`, `e826a12` — sửa `db.healthcheck` đọc env, thêm `app.healthcheck` `/up`, thêm `.env.example` gốc; giữ `backend-admin/docker-compose.yml` vì `DEPLOY.md` tham chiếu) |
 | **M2** | **Trung bình** | `BankSettingController.php`, `admin/layouts/app.blade.php` | Chưa có cảnh báo nổi bật trên toàn bộ Web Portal khi `auto_approve_demo = true`; chưa có kiểm soát bổ sung ở môi trường production. | **Đã xử lý** (`2ab3e0c` — hiển thị banner cảnh báo toàn Web Portal khi bật `auto_approve_demo`) |
 | **M3** | **Trung bình** | `backend-admin/config/cors.php` | CORS trước đây dùng mặc định `'allowed_origins' => ['*']`, chưa cấu hình qua biến môi trường. | **Đã xử lý** (`79abb09` — publish `config/cors.php` đọc `CORS_ALLOWED_ORIGINS`, mặc định `*` không làm hỏng Expo Web) |
-| **M4** | **Trung bình** | `DashboardController.php` | Điều kiện truy vấn doanh thu dùng `payment_status = 'paid' OR status = 'completed'` mà không thêm `payment_status != 'refunded'`, đồng thời thiếu báo cáo chi tiết như README cũ mô tả. | **Đã xử lý một phần** (`2ab3e0c` — Dashboard đã loại trừ `refunded`; báo cáo lọc khoảng ngày/top món/CSV làm ở **Giai đoạn 3.4**) |
-| **M5** | **Trung bình** | Toàn bộ Web & API thao tác nhạy cảm | Thiếu bảng & giao diện `audit_logs` ghi vết người sửa giá món, chỉnh điểm thủ công, hoàn tiền, khóa tài khoản (ai, khi nào, cũ/mới). | **Đã xử lý một phần** (`6e27d85`, `5891d6c` — đã tạo bảng `audit_logs` & ghi vết cấp mật khẩu tạm; giao diện xem log & mở rộng cho sửa giá/chỉnh điểm/hoàn tiền/khóa làm ở **Giai đoạn 3.5**) |
+| **M4** | **Trung bình** | `DashboardController.php`, `ReportController.php` | Điều kiện truy vấn doanh thu dùng `payment_status = 'paid' OR status = 'completed'` mà không thêm `payment_status != 'refunded'`, đồng thời thiếu báo cáo chi tiết như README cũ mô tả. | **Đã xử lý** (`2ab3e0c`, `c51461d`..`4ab3547` — thống nhất qua `Order::scopeRevenueEligible()`, xây dựng `/project/reports` kèm lọc 366 ngày, top món, biểu đồ Chart.js cục bộ & xuất CSV BOM an toàn) |
+| **M5** | **Trung bình** | Toàn bộ Web & API thao tác nhạy cảm | Thiếu bảng & giao diện `audit_logs` ghi vết người sửa giá món, chỉnh điểm thủ công, hoàn tiền, khóa tài khoản (ai, khi nào, cũ/mới). | **Đã xử lý một phần** (`6e27d85`, `5891d6c`, `0e7f151` — đã tạo bảng `audit_logs` & ghi vết cấp mật khẩu tạm + xuất báo cáo CSV; giao diện xem log & mở rộng cho sửa giá/chỉnh điểm/hoàn tiền/khóa làm ở **Giai đoạn 3.5**) |
 | **M6** | **Trung bình** | `backend-admin/database/seeders/DatabaseSeeder.php` & `.env.example` | `DatabaseSeeder` bỏ qua `ADMIN_PASSWORD` trong env; `.env.example` ghi `admin123` gây lệch tài liệu. | **Đã xử lý một phần** (`056778c` — sửa `.env.example` thành `Admin@123`; giữ seed mẫu cố định để kịch bản demo nhất quán) |
 | **M7** | **Trung bình** | `README.md`, `HUONG_DAN_DEMO_VA_NOP_BAI.md`, `backend-admin/docs/postman/` | Tài liệu nhắc tới `ltapp*.sql`, ghi sai số test, nhắc top sản phẩm bán chạy; Postman collection còn tên cũ. | **Đã xử lý một phần** (`eeb8148` — cập nhật `README.md` & dọn `.sql`; `HUONG_DAN_DEMO_VA_NOP_BAI.md` cập nhật ở **Giai đoạn 5**) |
 | **M8** | **Trung bình** | `mobile-app/` & `.github/` | Chưa có unit test cho Mobile (`CartContext`, `normalizeServerUrl`, `formatVnd`), chưa có E2E và chưa có GitHub Actions CI. | **Đã xử lý một phần** (`4ea13db`, `8b0bd6a`, `e826a12` — đã thêm 10 test bảo mật backend; Jest, Maestro & GitHub Actions làm ở **Giai đoạn 4**) |
