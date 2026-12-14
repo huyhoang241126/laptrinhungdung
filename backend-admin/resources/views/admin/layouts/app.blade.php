@@ -137,7 +137,9 @@
         }
         [data-bs-theme="dark"] .bg-secondary-subtle.text-dark,
         [data-bs-theme="dark"] .bg-dark-subtle.text-dark {
+            background-color: #3A302A !important;
             color: #F3ECE5 !important;
+            border: 1px solid #594A40 !important;
         }
         [data-bs-theme="dark"] .btn-outline-warning,
         [data-bs-theme="dark"] .btn-outline-warning.text-dark {
