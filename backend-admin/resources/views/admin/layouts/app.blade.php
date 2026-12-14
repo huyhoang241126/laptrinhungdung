@@ -173,6 +173,11 @@
                                 <i class="bi bi-speedometer2 me-1"></i>Tổng quan
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('admin.reports*') ? 'active' : '' }}" href="{{ route('admin.reports.index') }}">
+                                <i class="bi bi-bar-chart-line me-1"></i>Báo cáo
+                            </a>
+                        </li>
                     @endif
 
                     <li class="nav-item">

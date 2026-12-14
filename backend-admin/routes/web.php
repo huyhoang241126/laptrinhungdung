@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductOptionController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\TableController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoucherController;
@@ -89,6 +90,12 @@ Route::prefix('project')->group(function () {
     Route::middleware(['auth', 'active', 'admin.only'])->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
         Route::get('dashboard', [DashboardController::class, 'index'])->name('admin.dashboard.index');
+
+        // Báo cáo doanh thu & Xuất CSV (chỉ Admin)
+        Route::prefix('reports')->name('admin.reports.')->group(function () {
+            Route::get('/', [ReportController::class, 'index'])->name('index');
+            Route::get('/export', [ReportController::class, 'export'])->name('export');
+        });
 
         // Thêm / Sửa / Xóa cấu trúc Bàn ăn (chỉ Admin)
         Route::prefix('tables')->name('admin.tables.')->group(function () {
