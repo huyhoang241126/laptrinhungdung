@@ -79,7 +79,7 @@
             @csrf
             <div class="mb-3">
                 <label for="email" class="form-label small fw-semibold">Email Đăng nhập</label>
-                <input id="email" type="email" name="email" class="form-control" value="{{ old('email', 'admin@coffee.test') }}" required autofocus>
+                <input id="email" type="email" name="email" class="form-control" value="{{ old('email', config('cafe.show_demo_login') ? 'admin@coffee.test' : '') }}" required autofocus>
             </div>
             <div class="mb-4">
                 <label for="password" class="form-label small fw-semibold">Mật khẩu</label>
@@ -90,10 +90,12 @@
             </button>
         </form>
 
-        <div class="mt-4 pt-3 border-top border-secondary-subtle small text-white-50">
-            <div><strong>Admin:</strong> <code>admin@coffee.test</code> / <code>Admin@123</code></div>
-            <div><strong>Pha chế / Thu ngân:</strong> <code>staff1@coffee.test</code> / <code>Staff@123</code></div>
-        </div>
+        @if(config('cafe.show_demo_login'))
+            <div class="mt-4 pt-3 border-top border-secondary-subtle small text-white-50">
+                <div><strong>Admin:</strong> <code>admin@coffee.test</code> / <code>Admin@123</code></div>
+                <div><strong>Pha chế / Thu ngân:</strong> <code>staff1@coffee.test</code> / <code>Staff@123</code></div>
+            </div>
+        @endif
     </div>
 </div>
 </body>

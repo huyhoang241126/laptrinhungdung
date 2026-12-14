@@ -22,9 +22,9 @@ Route::get('ping', [CustomerCatalogController::class, 'ping']);
 // PHÂN HỆ 1: MOBILE APP KHÁCH HÀNG (/api/customer/*)
 // =========================================================================
 Route::prefix('customer')->group(function () {
-    // Đăng ký & Đăng nhập dành cho Khách hàng thành viên bằng SĐT
-    Route::post('register', [CustomerAuthController::class, 'register']);
-    Route::post('login', [CustomerAuthController::class, 'login']);
+    // Đăng ký & Đăng nhập dành cho Khách hàng thành viên bằng SĐT (giới hạn tần suất chống brute-force)
+    Route::post('register', [CustomerAuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('login', [CustomerAuthController::class, 'login'])->middleware('throttle:10,1');
 
     // Các route yêu cầu Bearer Token của Customer đang hoạt động ('customer.active')
     Route::middleware(['auth:sanctum', 'customer.active'])->group(function () {
@@ -40,15 +40,19 @@ Route::prefix('customer')->group(function () {
 
         // Tích điểm, Hạng thành viên, Lịch sử điểm & Đổi Voucher
         Route::get('vouchers', [CustomerLoyaltyController::class, 'vouchers']);
-        Route::post('vouchers/{id}/redeem', [CustomerLoyaltyController::class, 'redeem'])->whereNumber('id');
+        Route::post('vouchers/{id}/redeem', [CustomerLoyaltyController::class, 'redeem'])
+            ->whereNumber('id')
+            ->middleware('throttle:20,1');
         Route::get('my-vouchers', [CustomerLoyaltyController::class, 'myVouchers']);
         Route::get('point-transactions', [CustomerLoyaltyController::class, 'pointTransactions']);
 
         // Đặt món Trả trước (VietQR / Voucher 0đ) & Theo dõi tiến trình pha chế
         Route::get('orders', [CustomerOrderController::class, 'index']);
-        Route::post('orders', [CustomerOrderController::class, 'store']);
+        Route::post('orders', [CustomerOrderController::class, 'store'])->middleware('throttle:30,1');
         Route::get('orders/{id}', [CustomerOrderController::class, 'show'])->whereNumber('id');
-        Route::post('orders/{id}/confirm-transfer', [CustomerOrderController::class, 'confirmTransfer'])->whereNumber('id');
+        Route::post('orders/{id}/confirm-transfer', [CustomerOrderController::class, 'confirmTransfer'])
+            ->whereNumber('id')
+            ->middleware('throttle:20,1');
         Route::post('orders/{id}/cancel', [CustomerOrderController::class, 'cancel'])->whereNumber('id');
     });
 });
@@ -57,7 +61,7 @@ Route::prefix('customer')->group(function () {
 // PHÂN HỆ 2: NHÂN VIÊN & QUẢN TRỊ VIÊN POS (GIỮ NGUYÊN 100% TƯƠNG THÍCH)
 // =========================================================================
 Route::prefix('auth')->group(function () {
-    Route::post('login', [AuthController::class, 'login']);
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 });
 
 Route::middleware(['auth:sanctum', 'active'])->group(function () {

@@ -9,5 +9,8 @@ return [
 
     // Tỷ lệ phần trăm giảm giá tối đa trên tổng tiền hóa đơn khi dùng điểm (tối đa 50%)
     'max_redeem_percent' => (int) env('CAFE_MAX_REDEEM_PERCENT', 50),
+
+    // Bật/tắt hiển thị tài khoản demo sẵn trên trang đăng nhập Web Admin (ẩn khi deploy thật)
+    'show_demo_login' => filter_var(env('CAFE_SHOW_DEMO_LOGIN', false), FILTER_VALIDATE_BOOLEAN),
 ];
 
