@@ -357,7 +357,7 @@
     </main>
 
     <footer class="text-center py-3 text-muted border-top coffee-footer mt-auto">
-        <small>Hệ thống Đặt món QR, Thanh toán VietQR, Đổi thưởng Loyalty & Màn hình Pha chế Real-time</small>
+        <small>Hệ thống Đặt món QR, Thanh toán VietQR, Đổi thưởng Loyalty & Màn hình Pha chế gần thời gian thực (polling)</small>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

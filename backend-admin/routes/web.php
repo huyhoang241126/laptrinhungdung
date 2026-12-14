@@ -57,7 +57,7 @@ Route::prefix('project')->group(function () {
             Route::post('/orders', [PosController::class, 'store'])->name('orders.store');
         });
 
-        // Màn hình Pha chế & Xác nhận VietQR / Tiền mặt Real-time
+        // Màn hình Pha chế & Xác nhận VietQR / Tiền mặt gần thời gian thực (polling)
         Route::prefix('barista')->name('admin.barista.')->group(function () {
             Route::get('/', [BaristaController::class, 'index'])->name('index');
             Route::get('/feed', [BaristaController::class, 'feed'])->name('feed');

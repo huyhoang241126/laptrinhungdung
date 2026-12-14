@@ -1,6 +1,6 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Màn hình Pha chế, Thu tiền & In Tem Ly Real-time')
+@section('title', 'Màn hình Pha chế, Thu tiền & In Tem Ly gần thời gian thực (polling)')
 
 @section('styles')
 <style>

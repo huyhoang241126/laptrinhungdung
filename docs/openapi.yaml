@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
   title: Coffee Shop QR POS & Loyalty — Customer Mobile API
-  version: 2.1.0
+  version: 1.0.0
   description: |
-    Đặc tả OpenAPI 3 cho phân hệ Khách hàng Mobile App (`/api/ping` và `/api/customer/*`).
+    Đặc tả OpenAPI 3 cho 20 endpoint thuộc phân hệ Khách hàng Mobile App (`GET /api/ping` và 19 route `/api/customer/*`, bao gồm `POST /api/customer/change-password`).
     Toàn bộ tính giá món, phụ phí tùy chọn, giảm giá voucher và điểm tích lũy được tính ở Backend Laravel.
 servers:
   - url: http://127.0.0.1:8000/api

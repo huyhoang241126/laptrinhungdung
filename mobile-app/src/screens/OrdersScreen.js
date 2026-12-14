@@ -86,7 +86,7 @@ export default function OrdersScreen({ navigation }) {
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.foreground }]}>Đơn hàng Của tôi</Text>
         <Text style={[styles.sub, { color: theme.mutedForeground }]}>
-          Chạm vào đơn để xem tiến trình pha chế real-time & Hóa đơn điện tử
+          Chạm vào đơn để xem tiến trình pha chế gần thời gian thực (polling) & Hóa đơn điện tử
         </Text>
       </View>
 

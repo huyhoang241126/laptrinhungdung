@@ -24,7 +24,7 @@ class BaristaController extends Controller
 
     /**
      * GET /project/barista/feed
-     * Trả JSON 4 nhóm đơn trong ngày hôm nay cho màn hình Kanban Pha chế Real-time.
+     * Trả JSON 4 nhóm đơn trong ngày hôm nay cho màn hình Kanban Pha chế gần thời gian thực (polling).
      */
     public function feed(): JsonResponse
     {

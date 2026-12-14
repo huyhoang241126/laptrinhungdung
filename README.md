@@ -10,7 +10,7 @@
 ![Mobile Tests](https://img.shields.io/badge/Mobile_Tests-8_passing-2EA44F)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
-Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm **Web Quản trị, Bán tại quầy POS & Màn hình Pha chế Real-time (Laravel 13)**, **Mobile App Khách hàng (React Native / Expo SDK 58)** và **đóng gói Docker Compose**, hỗ trợ khép kín quy trình: **Khách hàng quét QR bàn (hoặc chọn Mang đi) đặt món trả trước (VietQR chuẩn Napas / Tiền mặt / Voucher 0đ) • Tùy chọn Size/Đường/Đá/Topping chốt snapshot • Tích điểm & Hạng thành viên Loyalty • Màn hình Kanban Pha chế Real-time & In Bill nhiệt 80mm / Tem dán ly 50x30mm**.
+Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm **Web Quản trị, Bán tại quầy POS & Màn hình Pha chế gần thời gian thực (polling) (Laravel 13)**, **Mobile App Khách hàng (React Native / Expo SDK 58)** và **đóng gói Docker Compose**, hỗ trợ khép kín quy trình: **Khách hàng quét QR bàn (hoặc chọn Mang đi) đặt món trả trước (VietQR chuẩn Napas / Tiền mặt / Voucher 0đ) • Tùy chọn Size/Đường/Đá/Topping chốt snapshot • Tích điểm & Hạng thành viên Loyalty • Màn hình Kanban Pha chế gần thời gian thực (polling) & In Bill nhiệt 80mm / Tem dán ly 50x30mm**.
 
 ---
 
@@ -33,11 +33,11 @@ Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm 
 | :--- | :--- |
 | [docs/AUDIT.md](docs/AUDIT.md) | Báo cáo kiểm toán code, bảo mật, phân quyền và độ phủ test (Giai đoạn 0) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Sơ đồ kiến trúc tổng thể giữa Mobile, Web Portal, Service Layer & Docker |
-| [docs/ERD.md](docs/ERD.md) | Sơ đồ thực thể kết hợp (23 bảng từ migrations) & quy ước `active_key` / snapshot |
+| [docs/ERD.md](docs/ERD.md) | Sơ đồ thực thể kết hợp (24 bảng từ 25 file migration) & quy ước `active_key` / snapshot |
 | [docs/USE_CASES.md](docs/USE_CASES.md) | Sơ đồ Use Case theo 3 vai trò: Khách hàng, Pha chế/Thu ngân (`staff`), Quản trị (`admin`) |
 | [docs/SEQUENCES.md](docs/SEQUENCES.md) | Sequence Diagram: (1) Đặt món VietQR + cộng điểm, (2) Hủy/hết hạn đơn, (3) Hoàn tiền |
 | [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | Ma trận phân quyền chi tiết cho toàn bộ route Web `/project/*` và API `/api/*` |
-| [docs/openapi.yaml](docs/openapi.yaml) | Đặc tả OpenAPI 3 cho nhóm `/api/ping` và `/api/customer/*` |
+| [docs/openapi.yaml](docs/openapi.yaml) | Đặc tả OpenAPI 3 cho 20 endpoint Mobile (`GET /api/ping` và 19 route `/api/customer/*`) |
 | [docs/TEST_CASES.md](docs/TEST_CASES.md) | Bảng kịch bản E2E thủ công & ánh xạ tên test tự động Backend/Mobile |
 | [docs/legacy-sql/README.md](docs/legacy-sql/README.md) | Giải thích việc hợp nhất nguồn chuẩn DB sang migrations + seeders |
 
@@ -51,7 +51,7 @@ Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm 
 | :---: | :---: |
 | ![Mobile Đăng nhập & Server IP](docs/screenshots/mobile-login-server.png)<br/>*Cấu hình Dynamic-IP & Đăng nhập* | ![Web Dashboard](docs/screenshots/web-dashboard.png)<br/>*Dashboard KPI & Doanh thu 7 ngày* |
 | ![Mobile Thực đơn & Tùy chọn](docs/screenshots/mobile-menu-options.png)<br/>*Thực đơn 15 món & Chọn Size/Topping* | ![Web POS tại quầy](docs/screenshots/web-pos-counter.png)<br/>*Bán tại quầy POS (`/project/pos`)* |
-| ![Mobile Thanh toán VietQR](docs/screenshots/mobile-vietqr-payment.png)<br/>*VietQR tự điền số tiền & nội dung* | ![Web Pha chế Kanban](docs/screenshots/web-barista-kanban.png)<br/>*Kanban Pha chế Real-time (`/project/barista`)* |
+| ![Mobile Thanh toán VietQR](docs/screenshots/mobile-vietqr-payment.png)<br/>*VietQR tự điền số tiền & nội dung* | ![Web Pha chế Kanban](docs/screenshots/web-barista-kanban.png)<br/>*Kanban Pha chế gần thời gian thực (polling) (`/project/barista`)* |
 | ![Mobile Đổi quà & Hạng](docs/screenshots/mobile-loyalty-rewards.png)<br/>*Hạng thành viên & Đổi Voucher* | ![Web Sơ đồ Bàn & Menu](docs/screenshots/web-tables-orders.png)<br/>*Sơ đồ Bàn QR & Xem món đang gọi* |
 
 ---
@@ -85,8 +85,8 @@ laptrinhungdung/
 │   │   └── seeders/                # DatabaseSeeder, ProductOptionSeeder, SettingSeeder, MenuSuggestionSeeder
 │   ├── public/js/vendor/           # Chart.js 4.4.1 cục bộ (chạy biểu đồ offline không cần CDN)
 │   ├── resources/views/            # Giao diện Blade (admin/* và public/menu.blade.php)
-│   ├── routes/                     # web.php, api.php, console.php
-│   └── tests/                      # 20 Feature test suites + 1 Unit test suite (110 tests)
+│   ├── routes/                     # web.php (92 route /project/*), api.php (51 route /api/*), console.php
+│   └── tests/                      # 21 file test (20 Feature + 1 Unit = 110 tests / 2.088 assertions)
 ├── mobile-app/                     # Ứng dụng Khách hàng (Expo / React Native)
 │   ├── src/
 │   │   ├── __tests__/              # 3 Jest unit test suites (CartContext, utils, api interceptor 428)
@@ -117,7 +117,7 @@ laptrinhungdung/
 | **Đăng ký & Đăng nhập Thành viên** | `LoginScreen`, `RegisterScreen`, `ChangePasswordScreen` | Đăng nhập/đăng ký bằng SĐT & mật khẩu, lưu Bearer Token bằng `expo-secure-store` (fallback `AsyncStorage` trên Web), tự đăng xuất khi token hết hạn (`401`) hoặc tài khoản bị khóa; tự chuyển sang màn hình **Bắt buộc đổi mật khẩu** khi API trả HTTP `428`. |
 | **Trang chủ Thành viên** | `HomeScreen` | Hiển thị điểm khả dụng, hạng (**Đồng / Bạc / Vàng**), thanh tiến độ lên hạng, số voucher sẵn dùng, nút **Quét QR tại bàn** và **Món Best-seller**. |
 | **Quét QR Bàn & Mang đi** | `QrScannerScreen`, `MenuScreen` | Quét QR bàn (`COFFEE_QR\|...`) qua `expo-camera` hoặc chọn **Mang đi (`takeaway`)** không cần QR. |
-| **Thực đơn & Tùy chọn món** | `MenuScreen` | Lọc danh mục, tìm kiếm, xem ảnh & mô tả; modal chọn Size, Đường/Đá, Topping (kiểm tra `min_select`/`max_select`), ghi chú cho Barista và tính đơn giá tạm realtime. |
+| **Thực đơn & Tùy chọn món** | `MenuScreen` | Lọc danh mục, tìm kiếm, xem ảnh & mô tả; modal chọn Size, Đường/Đá, Topping (kiểm tra `min_select`/`max_select`), ghi chú cho Barista và tính đơn giá tạm tức thời. |
 | **Giỏ hàng & Voucher** | `CartScreen` | Gộp dòng trùng món + bộ tùy chọn + ghi chú; áp dụng Voucher từ ví (`fixed`, `percent` có `max_discount`, `free_item`); chọn **VietQR** hoặc **Tiền mặt tại quầy**. |
 | **Thanh toán & Theo dõi đơn** | `PaymentQrScreen`, `OrdersScreen`, `OrderDetailScreen` | Mã **VietQR chuẩn Napas** điền sẵn số tiền & nội dung `COFFEE HD...`, đếm ngược thời gian theo `expires_at` server, nút *"Tôi đã chuyển khoản"*, polling 4 giây 4 bước tiến trình, hủy đơn chưa thanh toán. |
 | **Kho Voucher, Sổ điểm & Hồ sơ** | `RewardsScreen`, `PointHistoryScreen`, `ProfileScreen`, `ChangePasswordScreen` | Đổi điểm lấy Voucher; xem sổ cái điểm; cập nhật họ tên, ngày sinh; đổi mật khẩu chuyên biệt (thu hồi các thiết bị đăng nhập khác); đổi IP máy chủ; hỗ trợ giao diện **Sáng / Tối**. |
@@ -126,7 +126,7 @@ laptrinhungdung/
 
 - **Menu công khai tại quầy (`/menu`):** Đồng bộ trực tiếp danh mục có món, giá, ảnh và trạng thái `Tạm hết` từ DB; gộp phụ phí Size/Topping theo danh mục khi giống nhau; hỗ trợ lọc nhanh trên web và chế độ **In thực đơn A4 / Xuất PDF** (luôn in đủ thực đơn kèm ảnh và nhãn `TẠM HẾT` rõ nét khi in đen trắng).
 - **Bán tại quầy POS (`/project/pos`):** Lập đơn tại bàn hoặc mang đi bởi `staff`/`admin`, tìm khách thành viên theo SĐT, tự cấp `queue_number`, chống bấm đúp theo `client_request_id`, thu tiền mặt (tính tiền thừa) hoặc VietQR, mở in Bill 80mm & Tem 50x30mm.
-- **Màn hình Kanban Pha chế Real-time (`/project/barista`):** Polling 5 giây `/project/barista/feed`, phát âm báo khi có đơn mới/khách báo CK, quản lý 4 cột (**Chờ thanh toán → Chờ pha chế → Đang pha chế → Hoàn tất**), xác nhận tiền, hủy đơn và hoàn tiền có modal xác nhận lý do.
+- **Màn hình Kanban Pha chế gần thời gian thực (polling) (`/project/barista`):** Polling 5 giây `/project/barista/feed`, phát âm báo khi có đơn mới/khách báo CK, quản lý 4 cột (**Chờ thanh toán → Chờ pha chế → Đang pha chế → Hoàn tất**), xác nhận tiền, hủy đơn và hoàn tiền có modal xác nhận lý do.
 - **In Bill Nhiệt 80mm & Tem Dán Ly 50x30mm:** `/project/orders/{id}/print` và `/project/orders/{id}/labels` giữ nguyên snapshot tùy chọn và ghi chú in đậm.
 - **Sơ đồ Bàn, Mã QR & Xem món theo bàn (`/project/tables`):** In QR bàn (`/qr-print`, `/qr-print-all`), tái tạo QR chống spam (`/regenerate-qr`), nhấn nút **Xem món** hoặc thẻ bàn để xem món đang gọi & thời gian chờ theo phiên `occupied_at`, trả bàn trống (`/release`) và quản lý đặt bàn (`reservations`).
 
@@ -173,7 +173,11 @@ laptrinhungdung/
 
 ## 6. Hướng dẫn Cài đặt & Khởi chạy
 
-### Cách 1: Chạy nhanh bằng Docker Compose (Khuyên dùng)
+### Cách 1: Chạy nhanh bằng Docker Compose (Khuyên dùng để demo)
+
+> **Lưu ý về 2 file Docker Compose trong repo:**
+> - **`docker-compose.yml` ở thư mục gốc (`laptrinhungdung/docker-compose.yml`):** Đây là **file chính dùng để demo & chấm bài** (khởi chạy đồng bộ Backend PHP 8.5 + Apache `:8000`, MySQL 8.0 `:3307`, tự migrate/seed DB + chạy Scheduler).
+> - **`backend-admin/docker-compose.yml`:** Cấu hình triển khai **độc lập phần Backend** dùng MariaDB `10.11` và yêu cầu tự khai báo biến môi trường (`APP_KEY`, `DB_PASSWORD`...) — không dùng cho kịch bản demo full-stack mặc định.
 
 Tại thư mục gốc dự án (`laptrinhungdung/`):
 

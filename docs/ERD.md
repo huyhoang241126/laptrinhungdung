@@ -1,6 +1,6 @@
 # Sơ đồ Thực thể Kết hợp (ERD) — Coffee Shop QR POS & Loyalty
 
-Tài liệu được tổng hợp trực tiếp từ 21 file migration trong `backend-admin/database/migrations/` (tổng 23 bảng).
+Tài liệu được tổng hợp trực tiếp từ 25 file migration trong `backend-admin/database/migrations/` (tổng 24 bảng).
 
 ## 1. Sơ đồ ERD tổng thể
 

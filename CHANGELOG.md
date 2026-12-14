@@ -64,4 +64,4 @@ Tài liệu ghi nhận các mốc phát triển chính theo chuẩn [Keep a Chan
 ### Added
 - **Mobile App Khách hàng (`mobile-app/`):** Expo SDK 58 với 13 màn hình, Dynamic-IP (`ServerConfigScreen`), quét QR bàn, tùy chọn món động (Size/Đường/Đá/Topping), giỏ hàng gộp dòng, VietQR chuẩn Napas, ví Voucher & Sổ điểm, Dark Mode.
 - **Hệ thống Loyalty & Voucher (`LoyaltyService`):** 3 hạng thành viên (**Đồng / Bạc / Vàng**), giao dịch điểm nguyên tử trong `DB::transaction` + `lockForUpdate()`, tự động tặng voucher sinh nhật.
-- **Web Admin & Barista Kanban (`/project/*`):** Dashboard 7 ngày (Chart.js), Kanban 4 cột polling 5 giây, in bill nhiệt 80mm & tem dán ly 50x30mm, gợi ý tạo món thông minh, `SoftDeletes` + `active_key` cho 4 module cốt lõi.
+- **Web Admin & Barista Kanban (`/project/*`):** Dashboard 7 ngày (Chart.js), Kanban 4 cột gần thời gian thực (polling 5 giây), in bill nhiệt 80mm & tem dán ly 50x30mm, gợi ý tạo món thông minh, `SoftDeletes` + `active_key` cho 4 module cốt lõi.
