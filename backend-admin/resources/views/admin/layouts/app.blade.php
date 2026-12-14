@@ -218,7 +218,8 @@
                             $manageGroupActive = request()->routeIs('admin.categories*')
                                 || request()->routeIs('admin.vouchers*')
                                 || request()->routeIs('admin.bank-settings*')
-                                || request()->routeIs('admin.users*');
+                                || request()->routeIs('admin.users*')
+                                || request()->routeIs('admin.audit-logs*');
                         @endphp
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle {{ $manageGroupActive ? 'active' : '' }}" href="#" id="manageDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -243,6 +244,12 @@
                                 <li>
                                     <a class="dropdown-item {{ request()->routeIs('admin.users*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
                                         <i class="bi bi-people me-2"></i>Nhân viên
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('admin.audit-logs*') ? 'active' : '' }}" href="{{ route('admin.audit-logs.index') }}">
+                                        <i class="bi bi-journal-text me-2"></i>Nhật ký hệ thống
                                     </a>
                                 </li>
                             </ul>

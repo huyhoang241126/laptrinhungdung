@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BankSettingController;
 use App\Http\Controllers\Admin\BaristaController;
@@ -195,5 +196,8 @@ Route::prefix('project')->group(function () {
             Route::get('/', [OrderController::class, 'index'])->name('index');
             Route::get('/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('show');
         });
+
+        // Nhật ký thao tác quản trị (Audit Log — chỉ đọc, không có sửa/xóa)
+        Route::get('audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
     });
 });
