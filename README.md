@@ -139,6 +139,11 @@ laptrinhungdung/
 - **Loyalty (`LoyaltyService`):** Mặc định `10.000đ = 1 điểm`, `1 điểm = 1.000đ`, giảm tối đa `50%` hóa đơn POS (`config/cafe.php`). 3 hạng **Đồng (`x1.0`) / Bạc (`x1.2`, từ 100 điểm) / Vàng (`x1.5`, từ 300 điểm)** xét theo `lifetime_points`. Mọi biến động điểm đi qua `DB::transaction` + `lockForUpdate()` + bảng `point_transactions`.
 - **Bảo toàn giá & Hoàn tiền (`PrepaidOrderService`):** Server tự tính giá món + tùy chọn + voucher, bỏ qua giá client gửi; lưu snapshot trong `order_item_options`; hoàn tiền ghi bảng `refunds`, thu hồi điểm (không để số dư âm) và hoàn lại voucher vào ví.
 - **Scheduler (`routes/console.php`):** `orders:expire-unpaid` (mỗi phút: tự hủy đơn `unpaid` quá hạn 10 phút VietQR / 60 phút tiền mặt và hoàn voucher) và `loyalty:grant-birthday-vouchers` (07:00 hằng ngày: tặng voucher sinh nhật tối đa 1 lần/năm).
+- **Quy trình cấp mật khẩu tạm tại quầy (khi khách quên mật khẩu):**
+  1. Khách hàng đến quầy cung cấp **Số điện thoại** đăng ký thành viên.
+  2. Nhân viên/Quản trị viên **xác minh danh tính** khách hàng (đối chiếu họ tên, ngày sinh hoặc lịch sử đơn hàng gần nhất).
+  3. Quản trị viên (`admin`) mở `/project/customers`, bấm **Cấp MK tạm** → hệ thống thu hồi toàn bộ phiên đăng nhập cũ của khách, đặt `must_change_password = true`, ghi `audit_logs` và hiển thị mật khẩu tạm **1 lần duy nhất**.
+  4. Khách dùng mật khẩu tạm đăng nhập lại trên Mobile App → hệ thống chuyển thẳng sang màn hình **Bắt buộc đổi mật khẩu** (HTTP `428`) để khách đặt mật khẩu riêng trước khi sử dụng lại các tính năng đặt món/đổi quà.
 
 ---
 
