@@ -154,7 +154,7 @@
                         </div>
 
                         <div class="collapse mt-3" id="editGroup{{ $group->id }}">
-                            <form method="POST" action="{{ route('admin.products.option-groups.update', [$product->id, $group->id]) }}" class="row g-2 align-items-end bg-white p-2 rounded border">
+                            <form method="POST" action="{{ route('admin.products.option-groups.update', [$product->id, $group->id]) }}" class="row g-2 align-items-end bg-body-tertiary p-2 rounded border">
                                 @csrf
                                 @method('PUT')
                                 <div class="col-md-4">
