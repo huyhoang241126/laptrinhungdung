@@ -282,5 +282,95 @@ class Stage2SecurityAndProductionTest extends TestCase
         $this->assertDatabaseMissing('customer_idempotency_keys', ['idempotency_key' => 'expired-key-001']);
         $this->assertDatabaseHas('customer_idempotency_keys', ['idempotency_key' => $key]);
     }
+
+    public function test_idempotency_key_is_released_after_422_error_so_customer_can_retry_and_then_replays_after_201(): void
+    {
+        $customer = Customer::where('phone', '0901234567')->firstOrFail();
+        $table = DiningTable::where('table_number', 1)->firstOrFail();
+        $pastry = Product::where('name', 'Bánh Tiramisu cacao')->firstOrFail();
+
+        Sanctum::actingAs($customer);
+        $key = '33333333-3333-4333-8333-333333333333';
+
+        // Lần 1: Lỗi 422 (sai QR bàn) -> key KHÔNG được lưu lại, cho phép khách thử lại ngay với cùng key
+        $this->withHeader('Idempotency-Key', $key)
+            ->postJson('/api/customer/orders', [
+                'order_type' => 'dine_in',
+                'qr_token' => 'INVALID_QR_TOKEN',
+                'payment_method' => 'vietqr',
+                'items' => [
+                    ['product_id' => $pastry->id, 'quantity' => 1, 'option_ids' => []],
+                ],
+            ])
+            ->assertStatus(422);
+
+        $this->assertDatabaseMissing('customer_idempotency_keys', ['idempotency_key' => $key]);
+        $this->assertSame(0, Order::count());
+
+        // Lần 2: Sửa QR đúng và gửi lại với CHÍNH key đó -> tạo đơn 201 thành công
+        $validPayload = [
+            'order_type' => 'dine_in',
+            'qr_token' => $table->qr_token,
+            'payment_method' => 'vietqr',
+            'items' => [
+                ['product_id' => $pastry->id, 'quantity' => 1, 'option_ids' => []],
+            ],
+        ];
+
+        $second = $this->withHeader('Idempotency-Key', $key)
+            ->postJson('/api/customer/orders', $validPayload)
+            ->assertStatus(201);
+
+        $createdOrderId = $second->json('order.id');
+        $this->assertDatabaseHas('customer_idempotency_keys', ['idempotency_key' => $key]);
+        $this->assertSame(1, Order::count());
+
+        // Lần 3: Bấm trùng sau khi đã thành công -> trả cùng kết quả, không tạo đơn thứ hai
+        $third = $this->withHeader('Idempotency-Key', $key)
+            ->postJson('/api/customer/orders', $validPayload)
+            ->assertStatus(201)
+            ->assertHeader('X-Idempotency-Replayed', 'true');
+
+        $this->assertSame($createdOrderId, $third->json('order.id'));
+        $this->assertSame(1, Order::count());
+    }
+
+    public function test_redeem_idempotency_key_is_released_after_422_insufficient_points_and_succeeds_on_retry(): void
+    {
+        $customer = Customer::where('phone', '0901234567')->firstOrFail(); // 50 điểm
+        $voucher50 = Voucher::where('code', 'FREE_TDCS')->firstOrFail(); // 50 điểm
+        $customer->forceFill(['points' => 10])->save(); // Không đủ điểm -> 422
+
+        Sanctum::actingAs($customer->fresh());
+        $key = '44444444-4444-4444-8444-444444444444';
+
+        $this->withHeader('Idempotency-Key', $key)
+            ->postJson("/api/customer/vouchers/{$voucher50->id}/redeem")
+            ->assertStatus(422);
+
+        $this->assertDatabaseMissing('customer_idempotency_keys', ['idempotency_key' => $key]);
+        $this->assertSame(0, CustomerVoucher::where('customer_id', $customer->id)->count());
+
+        // Cộng lại điểm đủ và thử lại với cùng key -> 201
+        $customer->forceFill(['points' => 60])->save();
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($customer->fresh());
+
+        $this->withHeader('Idempotency-Key', $key)
+            ->postJson("/api/customer/vouchers/{$voucher50->id}/redeem")
+            ->assertStatus(201)
+            ->assertJsonPath('remaining_points', 10);
+
+        $this->assertSame(1, CustomerVoucher::where('customer_id', $customer->id)->count());
+
+        // Gửi trùng sau thành công -> replay, không trừ điểm lần 2
+        $this->withHeader('Idempotency-Key', $key)
+            ->postJson("/api/customer/vouchers/{$voucher50->id}/redeem")
+            ->assertStatus(201)
+            ->assertHeader('X-Idempotency-Replayed', 'true')
+            ->assertJsonPath('remaining_points', 10);
+
+        $this->assertSame(1, CustomerVoucher::where('customer_id', $customer->id)->count());
+    }
 }
 

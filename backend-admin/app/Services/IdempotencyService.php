@@ -51,24 +51,27 @@ class IdempotencyService
 
                 $responsePayload = $action();
 
-                try {
-                    CustomerIdempotencyKey::create([
-                        'customer_id' => $customer->id,
-                        'idempotency_key' => $key,
-                        'endpoint' => $endpoint,
-                        'request_hash' => $requestHash,
-                        'response_status' => $successStatus,
-                        'response_body' => json_encode($responsePayload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                        'expires_at' => now()->addHours(self::TTL_HOURS),
-                    ]);
-                } catch (QueryException $e) {
-                    $raced = CustomerIdempotencyKey::where('customer_id', $customer->id)
-                        ->where('idempotency_key', $key)
-                        ->first();
-                    if ($raced !== null) {
-                        return $this->replayOrConflict($raced, $requestHash);
+                // Chỉ lưu key khi thành công (2xx); nếu ngoại lệ 4xx/5xx được ném ra thì không lưu key và mở khóa cho phép thử lại
+                if ($successStatus >= 200 && $successStatus < 300) {
+                    try {
+                        CustomerIdempotencyKey::create([
+                            'customer_id' => $customer->id,
+                            'idempotency_key' => $key,
+                            'endpoint' => $endpoint,
+                            'request_hash' => $requestHash,
+                            'response_status' => $successStatus,
+                            'response_body' => json_encode($responsePayload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                            'expires_at' => now()->addHours(self::TTL_HOURS),
+                        ]);
+                    } catch (QueryException $e) {
+                        $raced = CustomerIdempotencyKey::where('customer_id', $customer->id)
+                            ->where('idempotency_key', $key)
+                            ->first();
+                        if ($raced !== null) {
+                            return $this->replayOrConflict($raced, $requestHash);
+                        }
+                        throw $e;
                     }
-                    throw $e;
                 }
 
                 return response()->json($responsePayload, $successStatus);
