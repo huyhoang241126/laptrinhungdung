@@ -60,9 +60,9 @@ Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm 
 
 | Thành phần | Công nghệ |
 | :--- | :--- |
-| **Backend & Web Portal** | PHP `8.5` (kiểm chứng xanh trên CI & Docker `php:8.5-apache`; `composer.json` khai báo `^8.3`, các gói khóa yêu cầu `>=8.4.1`), Laravel `^13.17`, Laravel Sanctum `^4.4`, Blade + Bootstrap 5 + Chart.js (cục bộ) |
+| **Backend & Web Portal** | PHP `8.5` (kiểm chứng xanh trên CI & Docker `php:8.5-apache`; `composer.json` & `composer.lock` yêu cầu `>=8.4.1`), Laravel `^13.17`, Laravel Sanctum `^4.4`, Blade + Bootstrap 5 + Chart.js (cục bộ) |
 | **Cơ sở dữ liệu** | MySQL `8.0` / MariaDB |
-| **Mobile App (Khách hàng)** | React Native `0.88.1`, Expo SDK `~58.0`, React `19.3`, React Navigation `^7`, Axios `^1.21`, Expo Camera, Expo SecureStore, AsyncStorage |
+| **Mobile App (Khách hàng)** | React Native `0.88.1`, Expo SDK `~58.0` (Node LTS `^22.13 / ^24.3 / ^26.0`, khớp `node-version: 'lts/*'` trên CI), React `19.3`, React Navigation `^7`, Axios `^1.21`, Expo Camera, Expo SecureStore, AsyncStorage |
 | **Thanh toán** | VietQR chuẩn Napas (`img.vietqr.io`) kèm số tiền & nội dung `COFFEE HD...`, Tiền mặt tại quầy |
 | **Đóng gói & Build** | Docker Compose (`php:8.5-apache` + `mysql:8.0` + `artisan schedule:work`), EAS Build (`.apk` Android) |
 

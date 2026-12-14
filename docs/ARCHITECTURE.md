@@ -9,9 +9,9 @@ flowchart TB
         WebPortal["Web Portal Quản trị & Quầy<br/>Blade + Bootstrap 5 + Chart.js<br/>(/project/* & /menu)"]
     end
 
-    subgraph Backend["Tầng Backend Laravel 13 (PHP ^8.3, Apache)"]
+    subgraph Backend["Tầng Backend Laravel 13 (PHP 8.5 / composer.json ^8.4.1, Apache)"]
         Routes["Router<br/>routes/api.php | routes/web.php | routes/console.php"]
-        MW["Middleware Bảo mật & Phân quyền<br/>auth:sanctum | customer.active | active | web.staff | admin.only"]
+        MW["Middleware Bảo mật & Phân quyền<br/>auth:sanctum | customer.active | customer.password_changed (428) | active | web.staff | admin.only"]
         Ctrl["Controllers & Form Requests & Resources<br/>Api/Customer/* | Api/* | Admin/* | PublicMenuController"]
 
         subgraph Services["Tầng Nghiệp vụ (Services)"]
@@ -21,9 +21,13 @@ flowchart TB
             VQrSvc["VietQrService<br/>Tạo URL QR chuẩn Napas"]
             OrderSvc["OrderService<br/>POS mở bàn, gộp món, nhận bàn đặt"]
             SugSvc["MenuSuggestionService<br/>Gợi ý món, size & topping"]
+            ReportSvc["ReportService<br/>Thống kê doanh thu, Top món, xuất CSV an toàn"]
+            PwdSvc["CustomerPasswordService<br/>Đổi mật khẩu, thu hồi token & cấp mật khẩu tạm"]
+            AuditSvc["AuditLogService<br/>Ghi nhật ký thao tác nhạy cảm (ẩn dữ liệu mật)"]
+            IdempSvc["IdempotencyService<br/>Khóa & phản hồi Idempotency-Key cho Mobile API"]
         end
 
-        Sched["Laravel Scheduler<br/>orders:expire-unpaid (1m)<br/>loyalty:grant-birthday-vouchers (07:00)"]
+        Sched["Laravel Scheduler<br/>orders:expire-unpaid (1m)<br/>loyalty:grant-birthday-vouchers (07:00)<br/>idempotency:prune (03:00)"]
     end
 
     subgraph Infra["Hạ tầng & Dịch vụ ngoài (Docker Compose)"]
