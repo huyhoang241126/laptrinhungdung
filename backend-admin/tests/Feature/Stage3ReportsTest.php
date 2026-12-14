@@ -15,6 +15,7 @@ use App\Services\ReportService;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -560,5 +561,117 @@ class Stage3ReportsTest extends TestCase
 
         $remainingSeconds = Carbon::parse($expiresAt)->timestamp - Carbon::parse($serverTime)->timestamp;
         $this->assertSame(600, $remainingSeconds);
+    }
+
+    public function test_paid_pos_api_order_appears_in_both_dashboard_and_reports(): void
+    {
+        $this->clearSeededOrders();
+
+        $fixedNow = Carbon::create(2026, 12, 14, 14, 20, 0, 'Asia/Ho_Chi_Minh');
+        Carbon::setTestNow($fixedNow);
+
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $staff = User::where('role', 'staff')->firstOrFail();
+        $staffToken = $staff->createToken('pos-staff')->plainTextToken;
+        $table = DiningTable::where('status', 'empty')->firstOrFail();
+        $product = Product::where('status', 'available')->firstOrFail();
+
+        // 1. Nhân viên mở bàn qua POS API
+        $openRes = $this->withToken($staffToken)
+            ->postJson('/api/orders', ['table_id' => $table->id])
+            ->assertStatus(201);
+        $orderId = $openRes->json('data.id');
+
+        // 2. Thêm 2 ly qua POS API
+        $this->app['auth']->forgetGuards();
+        $this->withToken($staffToken)
+            ->postJson("/api/orders/{$orderId}/items", [
+                'product_id' => $product->id,
+                'quantity' => 2,
+            ])
+            ->assertOk();
+
+        // Chưa thu tiền: Dashboard & Báo cáo phải = 0
+        /** @var ReportService $reportService */
+        $reportService = app(ReportService::class);
+        $today = $fixedNow->format('Y-m-d');
+        $beforePay = $reportService->buildReport([
+            'from' => $today,
+            'to' => $today,
+            'payment_method' => 'all',
+            'order_type' => 'all',
+        ]);
+        $this->assertSame(0, $beforePay['summary']['orders_count']);
+        $this->assertSame(0, $beforePay['summary']['total_revenue']);
+
+        // 3. Nhân viên thu tiền mặt qua POS API
+        $expectedAmount = 2 * (int) $product->price;
+        $this->app['auth']->forgetGuards();
+        $payRes = $this->withToken($staffToken)
+            ->postJson("/api/orders/{$orderId}/pay", [
+                'payment_method' => 'cash',
+                'amount_received' => $expectedAmount,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'completed');
+
+        $order = Order::findOrFail($orderId);
+        $this->assertSame('completed', $order->status);
+        $this->assertSame('paid', $order->payment_status);
+
+        // 4. Sau thu tiền: cả Dashboard lẫn Báo cáo đều tính đúng đơn POS này
+        $afterPay = $reportService->buildReport([
+            'from' => $today,
+            'to' => $today,
+            'payment_method' => 'all',
+            'order_type' => 'all',
+        ]);
+        $this->assertSame(1, $afterPay['summary']['orders_count']);
+        $this->assertSame($expectedAmount, $afterPay['summary']['total_revenue']);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertViewHas('stats', fn (array $stats): bool => $stats['today_revenue'] === $expectedAmount && $stats['today_paid_orders'] === 1);
+    }
+
+    public function test_expire_unpaid_orders_command_respects_exact_boundary_with_carbon_set_test_now(): void
+    {
+        $this->clearSeededOrders();
+
+        // Tạo đơn lúc 23:55:00 (+07:00) ngày 14/12 -> expires_at = 2026-12-15 00:05:00 (+07:00)
+        $createdAt = Carbon::create(2026, 12, 14, 23, 55, 0, 'Asia/Ho_Chi_Minh');
+        Carbon::setTestNow($createdAt);
+
+        $customer = Customer::where('phone', '0901234567')->firstOrFail();
+        $product = Product::where('status', 'available')->firstOrFail();
+        $token = $customer->createToken('expire-boundary')->plainTextToken;
+
+        $createRes = $this->withToken($token)
+            ->postJson('/api/customer/orders', [
+                'order_type' => 'takeaway',
+                'payment_method' => 'vietqr',
+                'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            ])
+            ->assertStatus(201);
+
+        $orderId = (int) $createRes->json('order.id');
+        $order = Order::findOrFail($orderId);
+        $this->assertSame('2026-12-15 00:05:00', $order->expires_at->timezone('Asia/Ho_Chi_Minh')->format('Y-m-d H:i:s'));
+
+        // Còn 1 giây trước hạn (00:04:59): KHÔNG được hủy
+        Carbon::setTestNow(Carbon::create(2026, 12, 15, 0, 4, 59, 'Asia/Ho_Chi_Minh'));
+        Artisan::call('orders:expire-unpaid');
+        $order->refresh();
+        $this->assertSame('pending', $order->status);
+        $this->assertSame('unpaid', $order->payment_status);
+
+        // Chạm đúng hạn (00:05:00): TỰ ĐỘNG HỦY
+        Carbon::setTestNow(Carbon::create(2026, 12, 15, 0, 5, 0, 'Asia/Ho_Chi_Minh'));
+        Artisan::call('orders:expire-unpaid');
+        $order->refresh();
+        $this->assertSame('cancelled', $order->status);
+        $this->assertSame('Quá hạn thanh toán', $order->cancel_reason);
     }
 }

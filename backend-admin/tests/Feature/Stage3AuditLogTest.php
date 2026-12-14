@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductOption;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Services\AuditLogService;
@@ -334,5 +335,94 @@ class Stage3AuditLogTest extends TestCase
             ->assertViewHas('logs', fn ($logs) => $logs->total() === 3)
             ->assertSee('Hoàn đơn #3')
             ->assertDontSee('Cập nhật giá món #1');
+    }
+
+    public function test_audit_logs_retain_actor_name_when_actor_user_is_locked_or_deleted(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $tempStaff = User::create([
+            'name' => 'Nhân Viên Tạm',
+            'email' => 'temp_actor@coffee.test',
+            'password' => 'Temp@123',
+            'role' => 'staff',
+            'status' => 'active',
+        ]);
+
+        /** @var AuditLogService $service */
+        $service = app(AuditLogService::class);
+        $log = $service->record(
+            actor: $tempStaff,
+            action: 'order.refunded',
+            targetType: 'order',
+            targetId: 999,
+            oldValues: ['payment_status' => 'paid'],
+            newValues: ['payment_status' => 'refunded', 'refund_amount' => 35000],
+            note: 'Kiểm thử giữ tên khi xóa user',
+        );
+
+        // Khóa tài khoản: log vẫn còn nguyên
+        $this->actingAs($admin)
+            ->post(route('admin.users.toggle-lock', $tempStaff->id))
+            ->assertRedirect();
+        $this->assertNotNull(AuditLog::find($log->id));
+
+        // Xóa tài khoản user: khóa ngoại nullOnDelete() set actor_user_id = null nhưng KHÔNG xóa log và giữ nguyên actor_name
+        $this->actingAs($admin)
+            ->delete(route('admin.users.destroy', $tempStaff->id))
+            ->assertRedirect(route('admin.users.index'));
+        $this->assertNull(User::find($tempStaff->id));
+
+        $retained = AuditLog::find($log->id);
+        $this->assertNotNull($retained);
+        $this->assertNull($retained->actor_user_id);
+        $this->assertSame('Nhân Viên Tạm', $retained->actor_name);
+
+        $this->actingAs($admin)
+            ->get(route('admin.audit-logs.index'))
+            ->assertOk()
+            ->assertSee('Nhân Viên Tạm')
+            ->assertSee('Tài khoản đã xóa');
+    }
+
+    public function test_option_extra_price_change_records_option_price_updated_audit_log(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $option = ProductOption::with('group.product')->firstOrFail();
+        $product = $option->group->product;
+
+        $oldExtraPrice = (int) $option->extra_price;
+        $newExtraPrice = $oldExtraPrice + 5000;
+
+        // Đổi extra_price -> sinh đúng 1 dòng option.price_updated
+        $this->actingAs($admin)
+            ->put(route('admin.products.options.update', [$product->id, $option->id]), [
+                'name' => $option->name,
+                'extra_price' => $newExtraPrice,
+                'is_default' => $option->is_default ? '1' : '0',
+                'is_active' => '1',
+                'sort_order' => $option->sort_order,
+            ])
+            ->assertRedirect(route('admin.products.edit', $product->id));
+
+        $this->assertSame(1, AuditLog::where('action', 'option.price_updated')->count());
+        $log = AuditLog::where('action', 'option.price_updated')->firstOrFail();
+        $this->assertSame($admin->id, $log->actor_user_id);
+        $this->assertSame('product_option', $log->target_type);
+        $this->assertSame($option->id, $log->target_id);
+        $this->assertSame($oldExtraPrice, $log->old_values['extra_price']);
+        $this->assertSame($newExtraPrice, $log->new_values['extra_price']);
+
+        // Chỉ đổi tên, giữ nguyên extra_price -> không sinh thêm log đổi phụ phí
+        $this->actingAs($admin)
+            ->put(route('admin.products.options.update', [$product->id, $option->id]), [
+                'name' => $option->name.' Mới',
+                'extra_price' => $newExtraPrice,
+                'is_default' => $option->is_default ? '1' : '0',
+                'is_active' => '1',
+                'sort_order' => $option->sort_order,
+            ])
+            ->assertRedirect(route('admin.products.edit', $product->id));
+
+        $this->assertSame(1, AuditLog::where('action', 'option.price_updated')->count());
     }
 }
