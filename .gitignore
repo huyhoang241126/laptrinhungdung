@@ -1,0 +1,18 @@
+# Environment files (keep *.example)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Logs & build artifacts
+*.log
+*.apk
+*.aab
+*.ipa
+tmp/
