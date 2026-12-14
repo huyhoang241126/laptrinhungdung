@@ -393,8 +393,9 @@ class Stage3ReportsTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertStringContainsString('text/csv', (string) $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment; filename="bao-cao-doanh-thu-', (string) $response->headers->get('Content-Disposition'));
 
-        $csvContent = $response->streamedContent();
+        $csvContent = (string) $response->getContent();
 
         // 1. Có UTF-8 BOM ở đầu file
         $this->assertTrue(str_starts_with($csvContent, "\xEF\xBB\xBF"));

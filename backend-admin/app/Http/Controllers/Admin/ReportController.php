@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReportFilterRequest;
 use App\Services\AuditLogService;
 use App\Services\ReportService;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -33,7 +33,7 @@ class ReportController extends Controller
     /**
      * GET /project/reports/export — Xuất CSV UTF-8 có BOM, chống CSV injection và ghi audit_logs.
      */
-    public function export(ReportFilterRequest $request): StreamedResponse
+    public function export(ReportFilterRequest $request): Response
     {
         $filters = $request->resolvedFilters();
         $report = $this->reportService->buildReport($filters);
@@ -59,16 +59,20 @@ class ReportController extends Controller
 
         $filename = "bao-cao-doanh-thu-{$filters['from']}-den-{$filters['to']}.csv";
 
-        return response()->streamDownload(function () use ($report) {
-            $handle = fopen('php://output', 'w');
-            if ($handle === false) {
-                return;
-            }
+        $handle = fopen('php://temp', 'w+');
+        $csvContent = '';
+        if ($handle !== false) {
             $this->reportService->writeCsvReport($handle, $report);
+            rewind($handle);
+            $csvContent = (string) stream_get_contents($handle);
             fclose($handle);
-        }, $filename, [
+        }
+
+        return response($csvContent, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
         ]);
     }
 }
+
