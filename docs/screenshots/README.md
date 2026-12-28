@@ -7,7 +7,7 @@ Thư mục `docs/screenshots/` dùng để lưu ảnh chụp màn hình thực t
 | Tên file | Màn hình | Ghi chú nội dung cần chụp |
 | :--- | :--- | :--- |
 | `mobile-login-server.png` | Mobile — `LoginScreen` / `ServerConfigScreen` | Nhập IP máy chủ & màn hình đăng nhập thành viên |
-| `mobile-menu-options.png` | Mobile — `MenuScreen` | Thực đơn 15 món kèm ảnh & modal chọn Size/Đường/Đá/Topping |
+| `mobile-menu-options.png` | Mobile — `MenuScreen` | Thực đơn 50 món (7 danh mục) kèm ảnh & modal chọn Size/Đường/Đá/Topping |
 | `mobile-vietqr-payment.png` | Mobile — `PaymentQrScreen` | Mã VietQR động có sẵn số tiền & nội dung `COFFEE HD...`, đồng hồ đếm ngược |
 | `mobile-loyalty-rewards.png` | Mobile — `HomeScreen` / `RewardsScreen` | Hạng thành viên (Đồng/Bạc/Vàng), đổi Voucher & lịch sử điểm |
 | `web-dashboard.png` | Web Admin — `/project/dashboard` | KPI hôm nay & biểu đồ doanh thu 7 ngày (Chart.js cục bộ) |

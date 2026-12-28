@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\BankSetting;
+use App\Models\Category;
 use App\Models\Customer;
 use App\Models\DiningTable;
+use App\Models\Product;
 use App\Models\Voucher;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class Stage1SchemaAndSeedTest extends TestCase
@@ -59,6 +62,25 @@ class Stage1SchemaAndSeedTest extends TestCase
         $this->assertSame('COFFEE SHOP DEMO', $bank->account_name);
         $this->assertSame('compact2', $bank->qr_template);
         $this->assertFalse($bank->auto_approve_demo);
+
+        // 5. Kiểm tra đủ 7 danh mục, 50 sản phẩm có ảnh hợp lệ và nhóm tùy chọn tương ứng
+        $this->assertSame(7, Category::count());
+        $this->assertSame(50, Product::count());
+
+        $products = Product::with(['category', 'optionGroups'])->get();
+        foreach ($products as $product) {
+            $this->assertNotEmpty($product->image_path, "Sản phẩm {$product->name} thiếu image_path");
+            $this->assertTrue(
+                Storage::disk('public')->exists($product->image_path),
+                "Thiếu file ảnh public cho sản phẩm {$product->name}: {$product->image_path}"
+            );
+
+            if (str_contains(mb_strtolower((string) $product->category?->name, 'UTF-8'), 'bánh')) {
+                $this->assertCount(0, $product->optionGroups);
+            } else {
+                $this->assertGreaterThanOrEqual(3, $product->optionGroups->count(), "Món đồ uống {$product->name} phải có >= 3 nhóm tùy chọn");
+            }
+        }
     }
 }
 

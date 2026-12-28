@@ -71,6 +71,9 @@
         </p>
     </div>
     <div class="d-flex gap-2">
+        <button type="button" id="posQuizBtn" class="btn btn-sm btn-coffee rounded-pill px-3 fw-semibold">
+            <i class="bi bi-magic me-1"></i>Tư vấn chọn món (Quiz)
+        </button>
         <a href="{{ route('public.menu') }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
             <i class="bi bi-journal-text me-1"></i>Menu tại quầy
         </a>
@@ -360,6 +363,7 @@
 @endsection
 
 @section('scripts')
+<script src="{{ asset('js/drink-quiz.js') }}?v={{ filemtime(public_path('js/drink-quiz.js')) }}"></script>
 <script>
 (function () {
     const products = @json($catalogProducts);
@@ -1041,6 +1045,32 @@
     });
 
     document.getElementById('posSubmitBtn')?.addEventListener('click', submitPosOrder);
+
+    // Quiz tư vấn chọn món: nhân viên hỏi khách 5 câu, bấm "Thêm vào đơn" để mở ngay hộp chọn tùy chọn món.
+    document.getElementById('posQuizBtn')?.addEventListener('click', () => {
+        if (!window.DrinkQuiz) return;
+        window.DrinkQuiz.open({
+            title: 'Tư vấn chọn món cho khách',
+            subtitle: 'Hỏi khách 5 câu nhanh để gợi ý món hợp khẩu vị.',
+            resultSubtitle: 'Bấm "Thêm vào đơn" để chọn size / topping rồi thêm vào giỏ.',
+            pickLabel: '+ Thêm vào đơn',
+            products: () => products.map(p => ({
+                id: p.id,
+                name: p.name,
+                description: p.description,
+                category_name: p.category_name,
+                price: p.price,
+                available: p.status !== 'out_of_stock',
+                image_url: p.has_image && p.image_path ? storageBaseUrl + '/' + String(p.image_path).replace(/^\/+/, '') : null,
+            })),
+            onPick: (picked) => {
+                const prod = products.find(x => Number(x.id) === Number(picked.id));
+                if (prod && prod.status !== 'out_of_stock') {
+                    openProductModal(prod);
+                }
+            },
+        });
+    });
 
     renderProducts();
     renderCart();

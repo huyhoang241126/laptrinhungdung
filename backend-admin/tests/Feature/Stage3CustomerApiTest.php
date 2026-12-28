@@ -114,14 +114,14 @@ class Stage3CustomerApiTest extends TestCase
         // 4. Kiểm tra danh mục & sản phẩm (best-seller fallback 4 món, lọc category & search, image_path tương đối)
         $this->getJson('/api/customer/categories')
             ->assertStatus(200)
-            ->assertJsonCount(4, 'data');
+            ->assertJsonCount(7, 'data');
 
         $prodSample = Product::firstOrFail();
         $prodSample->update(['image_path' => 'products/sample-latte.jpg']);
 
         $allProdRes = $this->getJson('/api/customer/products')->assertStatus(200);
         $items = collect($allProdRes->json('data'));
-        $this->assertCount(15, $items);
+        $this->assertCount(50, $items);
         $this->assertCount(4, $items->where('is_best_seller', true));
 
         $sampleInJson = $items->firstWhere('id', $prodSample->id);

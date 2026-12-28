@@ -27,7 +27,7 @@ Kiểm tra lần lượt từng mục sau **trước khi bắt đầu chấm bà
   docker compose down -v && docker compose up -d --build
   ```
 - [ ] **Chờ toàn bộ container đạt trạng thái `healthy`:** chạy `docker compose ps` kiểm tra `app` (`:8000`) và `db` (`:3307`) đều `healthy`, `GET http://127.0.0.1:8000/api/ping` trả HTTP `200`.
-- [ ] **Kiểm tra dữ liệu seed đầy đủ:** có đủ 15 món kèm ảnh hiển thị (không lỗi 404), 4 nhóm tùy chọn (Size, Đường, Đá, Topping), 4 voucher mẫu (`GIAM15K`, `GIAM25PT`, `FREE_CFSD`, `FREE_TDCS`), 8 bàn có mã QR và tài khoản seed.
+- [ ] **Kiểm tra dữ liệu seed đầy đủ:** có đủ 50 món (7 danh mục) kèm ảnh hiển thị (26 ảnh 600×600 JPEG không lỗi 404), các nhóm tùy chọn theo từng nhóm đồ uống, 4 voucher mẫu (`GIAM15K`, `GIAM25PT`, `FREE_CFSD`, `FREE_TDCS`), 10 bàn có mã QR và tài khoản seed.
 - [ ] **Điện thoại thật và máy tính demo cùng mạng Wi-Fi / LAN:** tránh dùng Wi-Fi khách (Guest Wi-Fi) có bật AP Isolation chặn giao tiếp giữa hai thiết bị.
 - [ ] **Mở cổng `8000` trên firewall máy chạy Docker:**
   - Linux (`ufw`): `sudo ufw allow 8000/tcp`
@@ -48,7 +48,7 @@ Trình tự dưới đây khớp 100% với luồng nghiệp vụ và các tính
 | :---: | :---: | :--- | :--- |
 | **1** | ~20s | Chạy `docker compose up -d` (hoặc `docker compose ps` nếu đã khởi động trước) từ thư mục gốc `laptrinhungdung/`. | Tự động build PHP 8.5 + Apache + MySQL 8.0, tự migrate 25 file migration, seed dữ liệu & ảnh, chạy nền `artisan schedule:work`. |
 | **2** | ~15s | Mở trình duyệt `http://127.0.0.1:8000/project/login`. Đăng nhập `admin@coffee.test` (hoặc mở 2 tab: 1 tab `admin`, 1 tab ẩn danh `staff1`). | Phân quyền rõ ràng (`admin` thấy toàn bộ menu kể cả Báo cáo & Audit Log; `staff` vào thẳng `/project/barista` và bị chặn `403` nếu vào trang quản trị). |
-| **3** | ~20s | Xem `/project/products` (15 món + nhóm tùy chọn Size/Đường/Đá/Topping) và mở `/menu` (bản thực đơn công khai tại quầy + nút In A4). | Giá gốc, phụ phí tùy chọn lưu trong DB; khi in A4 tự bung đủ danh mục có ảnh và nhãn `TẠM HẾT` đọc rõ kể cả in đen trắng. |
+| **3** | ~20s | Xem `/project/products` (50 món trên 7 danh mục + nhóm tùy chọn Size/Đường/Đá/Topping) và mở `/menu` (bản thực đơn công khai tại quầy + nút In A4). | Giá gốc, phụ phí tùy chọn lưu trong DB; khi in A4 tự bung đủ danh mục có ảnh và nhãn `TẠM HẾT` đọc rõ kể cả in đen trắng. |
 | **4** | ~15s | Mở Mobile App trên điện thoại (hoặc APK `preview`). Đã trỏ sẵn `http://<IP_LAN>:8000` -> đăng nhập `0912345678` / `123456`. | Lưu Bearer Token qua `expo-secure-store`, hiển thị hạng **Bạc (x1.2)** và **120 điểm** ở `HomeScreen`. |
 | **5** | ~15s | Bấm **Quét QR bàn** để quét mã QR của Bàn 1 trên `/project/tables` (hoặc chọn tab **Mang đi** `takeaway`). | Nhận diện payload `COFFEE_QR\|...` gắn bàn vào phiên gọi món; có chế độ **Mang đi** không cần QR. |
 | **6** | ~25s | Chọn 1–2 món, chọn Size L + Topping + ghi chú -> thêm vào Giỏ hàng -> vào `CartScreen`, áp dụng voucher (ví dụ `GIAM15K` hoặc đổi trước từ `RewardsScreen`). | Giỏ hàng gộp dòng khi trùng món + tùy chọn + ghi chú; gửi kèm header `Idempotency-Key` chống bấm đúp; **Backend tự tính toàn bộ tiền & giảm giá**. |

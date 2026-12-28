@@ -139,6 +139,87 @@ class ProductOptionSeeder extends Seeder
             ];
         }
 
+        if (str_contains($categoryName, 'trà sữa')) {
+            return [
+                $sizeGroup,
+                $sugarGroup,
+                $iceGroup,
+                [
+                    'name' => 'Topping thêm',
+                    'type' => 'multiple',
+                    'is_required' => false,
+                    'min_select' => 0,
+                    'max_select' => 2,
+                    'sort_order' => 4,
+                    'is_active' => true,
+                    'options' => [
+                        ['name' => 'Trân châu đen', 'extra_price' => 5000, 'is_default' => false, 'is_active' => true, 'sort_order' => 1],
+                        ['name' => 'Trân châu trắng', 'extra_price' => 5000, 'is_default' => false, 'is_active' => true, 'sort_order' => 2],
+                        ['name' => 'Pudding trứng', 'extra_price' => 7000, 'is_default' => false, 'is_active' => true, 'sort_order' => 3],
+                        ['name' => 'Kem cheese', 'extra_price' => 5000, 'is_default' => false, 'is_active' => true, 'sort_order' => 4],
+                    ],
+                ],
+            ];
+        }
+
+        if (str_contains($categoryName, 'matcha') || str_contains($categoryName, 'đá xay')) {
+            return [
+                $sizeGroup,
+                [
+                    'name' => 'Độ ngọt',
+                    'type' => 'single',
+                    'is_required' => true,
+                    'min_select' => 1,
+                    'max_select' => 1,
+                    'sort_order' => 2,
+                    'is_active' => true,
+                    'options' => [
+                        ['name' => 'Ngọt vừa (100%)', 'extra_price' => 0, 'is_default' => true, 'is_active' => true, 'sort_order' => 1],
+                        ['name' => 'Ít ngọt (70%)', 'extra_price' => 0, 'is_default' => false, 'is_active' => true, 'sort_order' => 2],
+                        ['name' => 'Ít ngọt (50%)', 'extra_price' => 0, 'is_default' => false, 'is_active' => true, 'sort_order' => 3],
+                        ['name' => 'Không thêm đường', 'extra_price' => 0, 'is_default' => false, 'is_active' => true, 'sort_order' => 4],
+                    ],
+                ],
+                [
+                    'name' => 'Topping thêm',
+                    'type' => 'multiple',
+                    'is_required' => false,
+                    'min_select' => 0,
+                    'max_select' => 2,
+                    'sort_order' => 3,
+                    'is_active' => true,
+                    'options' => [
+                        ['name' => 'Kem tươi (Whipping)', 'extra_price' => 8000, 'is_default' => false, 'is_active' => true, 'sort_order' => 1],
+                        ['name' => 'Kem cheese', 'extra_price' => 5000, 'is_default' => false, 'is_active' => true, 'sort_order' => 2],
+                        ['name' => 'Trân châu trắng', 'extra_price' => 5000, 'is_default' => false, 'is_active' => true, 'sort_order' => 3],
+                        ['name' => 'Thạch cà phê', 'extra_price' => 5000, 'is_default' => false, 'is_active' => true, 'sort_order' => 4],
+                    ],
+                ],
+            ];
+        }
+
+        if (str_contains($categoryName, 'nước ép')) {
+            return [
+                $sizeGroup,
+                $sugarGroup,
+                $iceGroup,
+                [
+                    'name' => 'Topping thêm',
+                    'type' => 'multiple',
+                    'is_required' => false,
+                    'min_select' => 0,
+                    'max_select' => 2,
+                    'sort_order' => 4,
+                    'is_active' => true,
+                    'options' => [
+                        ['name' => 'Thạch trái cây', 'extra_price' => 5000, 'is_default' => false, 'is_active' => true, 'sort_order' => 1],
+                        ['name' => 'Trân châu trắng', 'extra_price' => 5000, 'is_default' => false, 'is_active' => true, 'sort_order' => 2],
+                        ['name' => 'Trái cây tươi thêm', 'extra_price' => 8000, 'is_default' => false, 'is_active' => true, 'sort_order' => 3],
+                    ],
+                ],
+            ];
+        }
+
         if (str_contains($categoryName, 'trà')) {
             return [
                 $sizeGroup,

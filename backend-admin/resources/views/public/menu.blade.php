@@ -410,6 +410,53 @@
             color: var(--menu-muted);
         }
 
+        /* ===== Quiz gợi ý món ===== */
+        .btn-quiz {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 999px;
+            background: var(--menu-accent);
+            color: #fff;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(184, 107, 67, 0.35);
+        }
+
+        .btn-quiz:hover {
+            background: #a35a35;
+        }
+
+        .quiz-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, #fff4ea, #f2e2d2);
+            border: 1px solid #e7c9ad;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+        }
+
+        .quiz-banner-text strong {
+            display: block;
+            font-size: 15px;
+            color: var(--menu-primary-dark);
+        }
+
+        .quiz-banner-text span {
+            font-size: 12.5px;
+            color: var(--menu-muted);
+        }
+
+        .menu-item.is-quiz-highlight {
+            border-color: var(--menu-accent);
+            box-shadow: 0 0 0 3px rgba(184, 107, 67, 0.35);
+            transition: box-shadow 0.3s;
+        }
+
         @media (max-width: 680px) {
             body {
                 padding: 10px 8px 28px;
@@ -563,6 +610,9 @@
                     </div>
 
                     <div class="toolbar-actions">
+                        <button type="button" class="btn-quiz" data-quiz-open>
+                            🎯 Gợi ý món cho bạn
+                        </button>
                         <span class="toolbar-count">
                             Đang hiển thị <strong id="menuVisibleCount">{{ $totalProducts }}</strong> / {{ $totalProducts }} món
                             (Còn phục vụ: {{ $availableProducts }})
@@ -581,6 +631,16 @@
                         </button>
                     @endforeach
                 </div>
+            </section>
+        @endif
+
+        @if($availableProducts > 0)
+            <section class="quiz-banner no-print" aria-label="Quiz gợi ý món">
+                <div class="quiz-banner-text">
+                    <strong>Chưa biết hôm nay uống gì?</strong>
+                    <span>Trả lời 5 câu hỏi nhanh — quán sẽ gợi ý món hợp khẩu vị bạn nhất.</span>
+                </div>
+                <button type="button" class="btn-quiz" data-quiz-open>Làm quiz ngay</button>
             </section>
         @endif
 
@@ -614,6 +674,12 @@
                             data-product-id="{{ $product->id }}"
                             data-category-id="{{ $category->id }}"
                             data-search="{{ $searchHaystack }}"
+                            data-name="{{ $product->name }}"
+                            data-desc="{{ $product->description }}"
+                            data-category-name="{{ $category->name }}"
+                            data-price="{{ (int) $product->price }}"
+                            data-image="{{ $item['image_url'] }}"
+                            data-out-of-stock="{{ $item['is_out_of_stock'] ? '1' : '0' }}"
                         >
                             <div class="menu-thumb-wrap">
                                 @if($item['image_url'])
@@ -697,6 +763,7 @@
         </footer>
     </main>
 
+    <script src="{{ asset('js/drink-quiz.js') }}?v={{ filemtime(public_path('js/drink-quiz.js')) }}"></script>
     <script>
         (function () {
             const searchInput = document.getElementById('menuSearchInput');
@@ -777,6 +844,59 @@
                     searchInput.focus();
                 });
             }
+        })();
+
+        /* ===== Quiz gợi ý món: dùng chung file public/js/drink-quiz.js với trang POS ===== */
+        (function () {
+            const openBtns = Array.from(document.querySelectorAll('[data-quiz-open]'));
+            if (!openBtns.length) {
+                return;
+            }
+
+            function readProducts() {
+                return Array.from(document.querySelectorAll('.menu-item[data-product-id]')).map(function (el) {
+                    return {
+                        id: el.getAttribute('data-product-id'),
+                        el: el,
+                        name: el.getAttribute('data-name') || '',
+                        description: el.getAttribute('data-desc') || '',
+                        category_name: el.getAttribute('data-category-name') || '',
+                        price: parseInt(el.getAttribute('data-price') || '0', 10),
+                        image_url: el.getAttribute('data-image') || null,
+                        available: el.getAttribute('data-out-of-stock') !== '1'
+                    };
+                });
+            }
+
+            function showInMenu(product) {
+                const el = product.el;
+                const search = document.getElementById('menuSearchInput');
+                if (search && search.value) {
+                    search.value = '';
+                    search.dispatchEvent(new Event('input'));
+                }
+                const allBtn = document.querySelector('#menuCategoryBar .cat-pill[data-category-id=""]');
+                if (allBtn && !allBtn.classList.contains('active')) {
+                    allBtn.click();
+                }
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.add('is-quiz-highlight');
+                setTimeout(function () { el.classList.remove('is-quiz-highlight'); }, 2600);
+            }
+
+            openBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (!window.DrinkQuiz) {
+                        return;
+                    }
+                    window.DrinkQuiz.open({
+                        products: readProducts,
+                        onPick: showInMenu,
+                        pickLabel: 'Xem trên thực đơn →',
+                        resultSubtitle: 'Dựa trên các câu trả lời của bạn. Gọi món tại quầy nhé!'
+                    });
+                });
+            });
         })();
     </script>
 </body>

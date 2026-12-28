@@ -50,7 +50,7 @@ Hệ thống quản lý quán cà phê môn **Lập trình ứng dụng** gồm 
 | Mobile App (Khách hàng) | Web Quầy & Quản trị (Laravel Blade) |
 | :---: | :---: |
 | ![Mobile Đăng nhập & Server IP](docs/screenshots/mobile-login-server.png)<br/>*Cấu hình Dynamic-IP & Đăng nhập* | ![Web Dashboard](docs/screenshots/web-dashboard.png)<br/>*Dashboard KPI & Doanh thu 7 ngày* |
-| ![Mobile Thực đơn & Tùy chọn](docs/screenshots/mobile-menu-options.png)<br/>*Thực đơn 15 món & Chọn Size/Topping* | ![Web POS tại quầy](docs/screenshots/web-pos-counter.png)<br/>*Bán tại quầy POS (`/project/pos`)* |
+| ![Mobile Thực đơn & Tùy chọn](docs/screenshots/mobile-menu-options.png)<br/>*Thực đơn 50 món (7 danh mục) & Chọn Size/Topping* | ![Web POS tại quầy](docs/screenshots/web-pos-counter.png)<br/>*Bán tại quầy POS (`/project/pos`)* |
 | ![Mobile Thanh toán VietQR](docs/screenshots/mobile-vietqr-payment.png)<br/>*VietQR tự điền số tiền & nội dung* | ![Web Pha chế Kanban](docs/screenshots/web-barista-kanban.png)<br/>*Kanban Pha chế gần thời gian thực (polling) (`/project/barista`)* |
 | ![Mobile Đổi quà & Hạng](docs/screenshots/mobile-loyalty-rewards.png)<br/>*Hạng thành viên & Đổi Voucher* | ![Web Sơ đồ Bàn & Menu](docs/screenshots/web-tables-orders.png)<br/>*Sơ đồ Bàn QR & Xem món đang gọi* |
 
@@ -81,7 +81,7 @@ laptrinhungdung/
 │   │   └── Services/               # LoyaltyService, PrepaidOrderService, ReportService, CustomerPasswordService, AuditLogService, VietQrService...
 │   ├── database/
 │   │   ├── migrations/             # 25 files migration (nguồn chuẩn schema DB)
-│   │   ├── seed-images/products/   # 15 ảnh sản phẩm mẫu JPEG (600x600)
+│   │   ├── seed-images/products/   # 26 ảnh sản phẩm mẫu JPEG (600x600) cho 50 món
 │   │   └── seeders/                # DatabaseSeeder, ProductOptionSeeder, SettingSeeder, MenuSuggestionSeeder
 │   ├── public/js/vendor/           # Chart.js 4.4.1 cục bộ (chạy biểu đồ offline không cần CDN)
 │   ├── resources/views/            # Giao diện Blade (admin/* và public/menu.blade.php)
@@ -138,7 +138,7 @@ laptrinhungdung/
   - **Định nghĩa doanh thu thống nhất với Dashboard (`Order::scopeRevenueEligible`):** Chỉ tính đơn đã thanh toán (`payment_status = paid`) và không bị hủy (`status != cancelled`); loại trừ đơn chưa thanh toán (`unpaid`, `pending_verification`), đơn đã hủy (`cancelled`) và đơn đã hoàn tiền (`refunded`); tính theo tổng tiền snapshot đã lưu trên đơn (`final_amount`, `discount_amount`, `order_items.amount`), không tính lại theo giá thực đơn hiện tại.
   - Thống kê 4 KPI (tổng doanh thu, số đơn, giá trị đơn TB, tổng giảm giá/voucher), biểu đồ theo ngày/khung giờ/phương thức (dùng `public/js/vendor/chart.umd.min.js` chạy offline), bảng Top món bán chạy (giữ nguyên cả món đã xóa mềm `SoftDeletes`) và xuất **CSV UTF-8 kèm BOM** (chống CSV injection cho `=`, `+`, `-`, `@`, ghi nhật ký `audit_logs` khi xuất).
 - **Nhật ký Thao tác Quản trị (`/project/audit-logs` — chỉ `admin`, chỉ đọc):** Lưu bất biến vào bảng `audit_logs` trong cùng `DB::transaction` cho các thao tác nhạy cảm: đổi giá món, sửa/xóa voucher, chỉnh điểm thủ công, hoàn tiền, khóa/mở khóa khách & nhân viên, cấp mật khẩu tạm, đổi cấu hình VietQR / bật tắt `auto_approve_demo` (tự động che số tài khoản, loại bỏ mật khẩu/token/hash) và xuất báo cáo CSV; hỗ trợ lọc theo khoảng ngày, hành động, người thực hiện và phân trang (không có chức năng sửa/xóa log).
-- **Quản trị Thực đơn & Gợi ý tạo món (`/project/products`, `/project/suggestions/*`):** 15 món mẫu kèm ảnh JPEG 600×600, gợi ý tên/giá/size/topping lưu 1 transaction nguyên tử, upload ảnh chặn tuyệt đối `.svg` (kiểm tra bằng `getimagesize`), gạt nhanh `Còn hàng / Hết hàng`.
+- **Quản trị Thực đơn & Gợi ý tạo món (`/project/products`, `/project/suggestions/*`):** 50 món mẫu (7 danh mục) kèm ảnh JPEG 600×600, gợi ý tên/giá/size/topping lưu 1 transaction nguyên tử, upload ảnh chặn tuyệt đối `.svg` (kiểm tra bằng `getimagesize`), gạt nhanh `Còn hàng / Hết hàng`.
 - **Quản trị Danh mục, Voucher, Khách hàng, Nhân sự & Đơn hàng:** CRUD đầy đủ, khóa/mở khóa tài khoản (tự thu hồi Sanctum token), **cấp mật khẩu tạm một lần cho khách hàng** (kèm cờ ép đổi mật khẩu & ghi `audit_logs`), điều chỉnh điểm có lý do ghi sổ cái, cấu hình hạng thành viên & VietQR (`/project/bank-settings`).
 - **Thùng rác & Xóa mềm (`SoftDeletes`):** Áp dụng cho **Sản phẩm, Danh mục, Voucher, Khách hàng** kèm cột sinh ảo `active_key` và `withTrashed()` bảo toàn lịch sử hóa đơn/điểm.
 

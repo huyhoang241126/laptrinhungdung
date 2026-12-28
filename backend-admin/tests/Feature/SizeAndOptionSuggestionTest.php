@@ -44,15 +44,15 @@ class SizeAndOptionSuggestionTest extends TestCase
         $this->assertArrayHasKey('popularity', $coffeeSizes['Size M']);
 
         // 2. Danh mục đồ uống mới hoàn toàn (chưa có dữ liệu lịch sử) -> dùng mặc định +0 / +5000 / +10000
-        $milkTeaCat = Category::create(['name' => 'Trà sữa']);
-        $resMilkTea = $this->actingAs($this->admin)
-            ->getJson("/suggestions/sizes?category={$milkTeaCat->id}")
+        $herbalTeaCat = Category::create(['name' => 'Trà thảo mộc']);
+        $resHerbalTea = $this->actingAs($this->admin)
+            ->getJson("/suggestions/sizes?category={$herbalTeaCat->id}")
             ->assertOk();
-        $this->assertSame(0, $resMilkTea->json('meta.averageStep'));
-        $milkTeaSizes = collect($resMilkTea->json('data'))->keyBy('name');
-        $this->assertSame(0, $milkTeaSizes['Size S']['extraPrice']);
-        $this->assertSame(5000, $milkTeaSizes['Size M']['extraPrice']);
-        $this->assertSame(10000, $milkTeaSizes['Size L']['extraPrice']);
+        $this->assertSame(0, $resHerbalTea->json('meta.averageStep'));
+        $herbalTeaSizes = collect($resHerbalTea->json('data'))->keyBy('name');
+        $this->assertSame(0, $herbalTeaSizes['Size S']['extraPrice']);
+        $this->assertSame(5000, $herbalTeaSizes['Size M']['extraPrice']);
+        $this->assertSame(10000, $herbalTeaSizes['Size L']['extraPrice']);
 
         // 3. Bánh ngọt -> Miếng (+0), Hộp 4 miếng, Nguyên cái & lý do "Phổ biến với Bánh ngọt"
         $bakeryCat = Category::where('name', 'Bánh ngọt')->firstOrFail();

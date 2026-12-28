@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import DrinkQuizModal from '../components/DrinkQuizModal';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -60,6 +61,9 @@ export default function MenuScreen({ navigation, route }) {
   const [optionError, setOptionError] = useState(null);
   const [modalQty, setModalQty] = useState(1);
   const [modalNote, setModalNote] = useState('');
+
+  // Quiz gợi ý món
+  const [quizVisible, setQuizVisible] = useState(false);
 
   const fetchCatalog = useCallback(async ({ isRefresh = false } = {}) => {
     if (isRefresh) {
@@ -121,6 +125,15 @@ export default function MenuScreen({ navigation, route }) {
   }, []);
 
   const openProductIdParam = route?.params?.openProductId;
+
+  const handleQuizPick = useCallback(
+    (product) => {
+      setQuizVisible(false);
+      // Đợi Modal quiz đóng hẳn rồi mới mở Modal chọn tùy chọn (tránh lỗi chồng 2 Modal trên iOS)
+      setTimeout(() => openProductModal(product), 400);
+    },
+    [openProductModal]
+  );
 
   useEffect(() => {
     if (!openProductIdParam || products.length === 0) return;
@@ -322,6 +335,30 @@ export default function MenuScreen({ navigation, route }) {
           ) : null}
         </View>
       </View>
+
+      {/* Gợi ý chọn món bằng quiz */}
+      {products.length > 0 ? (
+        <Pressable
+          onPress={() => setQuizVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Làm quiz gợi ý món"
+          style={({ pressed }) => [
+            styles.quizBanner,
+            { backgroundColor: theme.muted, borderColor: theme.border, opacity: pressed ? 0.85 : 1 },
+          ]}
+        >
+          <Text style={styles.quizEmoji}>🎯</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.quizTitle, { color: theme.cardForeground }]}>
+              Chưa biết hôm nay uống gì?
+            </Text>
+            <Text style={[styles.quizSub, { color: theme.mutedForeground }]}>
+              Trả lời 5 câu nhanh để nhận gợi ý món hợp khẩu vị
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={theme.primary} />
+        </Pressable>
+      ) : null}
 
       {/* Chip lọc danh mục */}
       <View style={styles.catWrap}>
@@ -704,6 +741,14 @@ export default function MenuScreen({ navigation, route }) {
           </Card>
         </View>
       </Modal>
+
+      <DrinkQuizModal
+        visible={quizVisible}
+        onClose={() => setQuizVisible(false)}
+        products={products}
+        serverUrl={serverUrl}
+        onPick={handleQuizPick}
+      />
     </SafeAreaView>
   );
 }
@@ -741,6 +786,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   catWrap: { paddingVertical: 10 },
+  quizBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: 16,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 56,
+    borderWidth: 1,
+    borderRadius: 14,
+  },
+  quizEmoji: { fontSize: 24 },
+  quizTitle: { fontSize: 15, fontWeight: '800' },
+  quizSub: { fontSize: 13, marginTop: 1 },
   catScroll: { paddingHorizontal: 16, gap: 8 },
   catChip: {
     borderWidth: 1,

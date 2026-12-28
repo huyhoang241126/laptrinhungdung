@@ -50,12 +50,15 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 2. 4 Danh mục chuẩn: Cà phê, Trà trái cây, Sinh tố, Bánh ngọt
+        // 2. 7 Danh mục chuẩn: Cà phê, Trà trái cây, Sinh tố, Bánh ngọt, Trà sữa, Matcha & Đá xay, Nước ép
         $categoriesData = [
             'Cà phê' => 'Các dòng cà phê phin truyền thống, Espresso và Cold Brew đậm vị.',
             'Trà trái cây' => 'Trà hoa quả tươi mát, thanh nhiệt giải khát.',
             'Sinh tố' => 'Sinh tố trái cây tươi nguyên chất xay cùng sữa đặc.',
             'Bánh ngọt' => 'Bánh ngọt nướng mới mỗi ngày dùng kèm trà và cà phê.',
+            'Trà sữa' => 'Trà sữa đậm vị trà, thơm béo kết hợp đa dạng trân châu và pudding.',
+            'Matcha & Đá xay' => 'Matcha Uji chuẩn vị Nhật và các món đá xay mát lạnh phủ kem tươi.',
+            'Nước ép' => 'Nước ép trái cây tươi nguyên chất mỗi ngày, giữ trọn vitamin tự nhiên.',
         ];
 
         $categories = [];
@@ -66,7 +69,7 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 3. 15 Món đồ uống mẫu kèm mô tả, ảnh minh họa JPEG và giá tiền chuẩn hóa VND (có 1 món ở trạng thái 'out_of_stock')
+        // 3. 50 Món đồ uống & bánh ngọt mẫu kèm mô tả, ảnh JPEG 600x600 và giá VND (có 1 món 'out_of_stock')
         $productsData = [
             // Danh mục 1: Cà phê (4 món — ID 2 là Cà phê sữa đá)
             [
@@ -194,6 +197,301 @@ class DatabaseSeeder extends Seeder
                 'image_file' => 'banh-mousse-socola-bi.jpg',
                 'price' => 45000,
                 'status' => 'out_of_stock',
+            ],
+
+            // Bổ sung 35 món mới (tổng 50 món trên 7 danh mục)
+            // Danh mục 1: Cà phê (+6 món — dùng 6 ảnh riêng mới)
+            [
+                'category' => 'Cà phê',
+                'name' => 'Cà phê muối Huế',
+                'description' => 'Cà phê phin đậm đà hòa cùng lớp kem muối mặn béo mịn rắc nhẹ bột cacao.',
+                'image_file' => 'ca-phe-muoi-hue.jpg',
+                'price' => 39000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Cà phê',
+                'name' => 'Cà phê trứng Hà Nội',
+                'description' => 'Cà phê đen nóng thơm nồng phủ lớp kem trứng đánh bông mịn béo ngậy.',
+                'image_file' => 'ca-phe-trung-ha-noi.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Cà phê',
+                'name' => 'Americano đá',
+                'description' => 'Espresso pha cùng nước lọc tinh khiết và đá viên, hậu vị thanh dịu ít đắng.',
+                'image_file' => 'americano-da.jpg',
+                'price' => 35000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Cà phê',
+                'name' => 'Espresso nóng',
+                'description' => 'Chiết xuất nguyên chất từ hạt Arabica và Robusta rang vừa với lớp crema dày.',
+                'image_file' => 'espresso-nong.jpg',
+                'price' => 30000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Cà phê',
+                'name' => 'Latte nghệ thuật',
+                'description' => 'Espresso quyện bọt microfoam mịn mượt tạo hình nghệ thuật, vị cà phê êm dịu.',
+                'image_file' => 'latte-nghe-thuat.jpg',
+                'price' => 45000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Cà phê',
+                'name' => 'Caramel Macchiato',
+                'description' => 'Phân tầng espresso đậm đà, bọt mịn và sốt caramel nướng thơm ngọt quyến rũ.',
+                'image_file' => 'caramel-macchiato.jpg',
+                'price' => 49000,
+                'status' => 'available',
+            ],
+
+            // Danh mục 2: Trà trái cây (+5 món — dùng 5 ảnh riêng mới)
+            [
+                'category' => 'Trà trái cây',
+                'name' => 'Trà mãng cầu xiêm',
+                'description' => 'Trà ô long thanh mát kết hợp thịt mãng cầu xiêm tươi chua ngọt dịu nhẹ.',
+                'image_file' => 'tra-mang-cau-xiem.jpg',
+                'price' => 45000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà trái cây',
+                'name' => 'Trà dâu tằm Đà Lạt',
+                'description' => 'Trà đen ủ lạnh pha mứt dâu tằm Đà Lạt chua ngọt tự nhiên và trái dâu tươi.',
+                'image_file' => 'tra-dau-tam-da-lat.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà trái cây',
+                'name' => 'Trà dưa lưới tươi',
+                'description' => 'Trà xanh nhài mát lành kèm những viên dưa lưới giòn ngọt thơm dịu.',
+                'image_file' => 'tra-dua-luoi-tuoi.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà trái cây',
+                'name' => 'Trà chanh dây mật ong',
+                'description' => 'Chanh dây tươi giòn hạt hòa cùng hồng trà và mật ong nguyên chất giải nhiệt.',
+                'image_file' => 'tra-chanh-day-mat-ong.jpg',
+                'price' => 35000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà trái cây',
+                'name' => 'Trà xoài chanh leo',
+                'description' => 'Vị xoài chín ngọt lịm kết hợp chanh leo thơm nồng trên nền trà xanh tươi mát.',
+                'image_file' => 'tra-xoai-chanh-leo.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+
+            // Danh mục 5: Trà sữa (+7 món)
+            [
+                'category' => 'Trà sữa',
+                'name' => 'Trà sữa trân châu đường đen',
+                'description' => 'Hồng trà sữa béo ngậy vằn sốt đường đen nấu chậm kèm trân châu dai mềm.',
+                'image_file' => 'caramel-macchiato.jpg',
+                'price' => 45000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà sữa',
+                'name' => 'Trà sữa Ô long nướng',
+                'description' => 'Ô long rang đậm hương khói nhẹ pha cùng sữa tươi thanh béo, ít ngọt.',
+                'image_file' => 'tra-sen-vang-macchiato.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà sữa',
+                'name' => 'Trà sữa Thái xanh',
+                'description' => 'Trà Thái xanh thơm mùi thảo mộc đặc trưng hòa quyện vị béo sánh dịu nhẹ.',
+                'image_file' => 'sinh-to-bo-sap.jpg',
+                'price' => 35000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà sữa',
+                'name' => 'Trà sữa Thái đỏ',
+                'description' => 'Trà Thái đỏ đậm đà hương vani và vị trà truyền thống mát lạnh sảng khoái.',
+                'image_file' => 'tra-dao-cam-sa.jpg',
+                'price' => 35000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà sữa',
+                'name' => 'Trà sữa khoai môn tươi',
+                'description' => 'Khoai môn tươi nghiền bùi thơm kết hợp trà xanh sữa êm dịu màu tím pastel.',
+                'image_file' => 'tra-dau-tam-da-lat.jpg',
+                'price' => 45000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà sữa',
+                'name' => 'Trà sữa gạo rang Nhật Bản',
+                'description' => 'Hương gạo lứt rang Genmaicha thanh tao hòa quyện sữa tươi mịn nhẹ.',
+                'image_file' => 'bac-xiu-cot-dua.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Trà sữa',
+                'name' => 'Trà sữa socola pudding',
+                'description' => 'Socola cacao nguyên chất pha trà sữa kèm lớp pudding trứng mềm tan.',
+                'image_file' => 'ca-phe-muoi-hue.jpg',
+                'price' => 45000,
+                'status' => 'available',
+            ],
+
+            // Danh mục 6: Matcha & Đá xay (+6 món)
+            [
+                'category' => 'Matcha & Đá xay',
+                'name' => 'Matcha Latte Uji',
+                'description' => 'Bột matcha Uji Nhật Bản đánh bông phân tầng đẹp mắt trên nền sữa tươi lạnh.',
+                'image_file' => 'sinh-to-bo-sap.jpg',
+                'price' => 49000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Matcha & Đá xay',
+                'name' => 'Matcha đá xay kem tươi',
+                'description' => 'Matcha trà xanh xay tuyết mịn mát lạnh phủ lớp kem whipping cream béo nhẹ.',
+                'image_file' => 'sinh-to-bo-sap.jpg',
+                'price' => 52000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Matcha & Đá xay',
+                'name' => 'Socola đá xay Oreo',
+                'description' => 'Socola xay nhuyễn cùng bánh Oreo giòn tan, phủ kem tươi và vụn bánh socola.',
+                'image_file' => 'ca-phe-muoi-hue.jpg',
+                'price' => 49000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Matcha & Đá xay',
+                'name' => 'Cà phê cốt dừa đá xay',
+                'description' => 'Đá xay cốt dừa thơm ngậy kết hợp cà phê phin đậm vị và dừa khô giòn rụm.',
+                'image_file' => 'bac-xiu-cot-dua.jpg',
+                'price' => 49000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Matcha & Đá xay',
+                'name' => 'Caramel đá xay',
+                'description' => 'Cà phê đá xay vị caramel sánh mịn, phủ kem tươi và rưới sốt caramel vàng óng.',
+                'image_file' => 'caramel-macchiato.jpg',
+                'price' => 52000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Matcha & Đá xay',
+                'name' => 'Việt quất sữa chua đá xay',
+                'description' => 'Sữa chua sánh mịn xay cùng mứt việt quất chua ngọt thanh mát, giải nhiệt tức thì.',
+                'image_file' => 'sinh-to-dau-tay.jpg',
+                'price' => 49000,
+                'status' => 'available',
+            ],
+
+            // Danh mục 3: Sinh tố (+3 món)
+            [
+                'category' => 'Sinh tố',
+                'name' => 'Sinh tố mãng cầu',
+                'description' => 'Mãng cầu xiêm tươi bỏ hạt xay cùng sữa đặc sánh mịn, vị chua ngọt hài hòa.',
+                'image_file' => 'tra-mang-cau-xiem.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Sinh tố',
+                'name' => 'Sinh tố sapoche cà phê',
+                'description' => 'Hồng xiêm chín mềm xay béo ngậy điểm chút cà phê phin thơm lừng độc đáo.',
+                'image_file' => 'ca-phe-trung-ha-noi.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Sinh tố',
+                'name' => 'Sinh tố việt quất chuối',
+                'description' => 'Việt quất tươi xay cùng chuối chín và sữa tươi giàu chất chống oxy hóa.',
+                'image_file' => 'sinh-to-dau-tay.jpg',
+                'price' => 49000,
+                'status' => 'available',
+            ],
+
+            // Danh mục 7: Nước ép (+5 món)
+            [
+                'category' => 'Nước ép',
+                'name' => 'Nước ép cam tươi nguyên chất',
+                'description' => '100% cam sành tươi vắt mới mỗi ly, giàu vitamin C và vị ngọt thanh tự nhiên.',
+                'image_file' => 'tra-chanh-day-mat-ong.jpg',
+                'price' => 39000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Nước ép',
+                'name' => 'Nước ép dứa mật ong',
+                'description' => 'Dứa chín ép lạnh giữ nguyên hương vị kết hợp mật ong rừng dịu ngọt.',
+                'image_file' => 'tra-xoai-chanh-leo.jpg',
+                'price' => 39000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Nước ép',
+                'name' => 'Nước ép táo xanh cần tây',
+                'description' => 'Công thức thanh lọc nhẹ nhàng từ táo xanh giòn ngọt và cần tây tươi mát.',
+                'image_file' => 'tra-dua-luoi-tuoi.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Nước ép',
+                'name' => 'Nước ép ổi hồng nguyên chất',
+                'description' => 'Ổi hồng ruột đỏ ép tươi không pha nước, thơm nồng hậu ngọt tự nhiên.',
+                'image_file' => 'tra-oi-hong-muoi-ot.jpg',
+                'price' => 39000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Nước ép',
+                'name' => 'Nước ép dưa hấu bạc hà',
+                'description' => 'Dưa hấu đỏ mọng ép lạnh điểm lá bạc hà tươi giúp giải khát cực nhanh.',
+                'image_file' => 'tra-vai-hoa-hong.jpg',
+                'price' => 35000,
+                'status' => 'available',
+            ],
+
+            // Danh mục 4: Bánh ngọt (+3 món)
+            [
+                'category' => 'Bánh ngọt',
+                'name' => 'Bánh Red Velvet kem phô mai',
+                'description' => 'Cốt bánh nhung đỏ mềm mịn xen kẽ lớp kem cream cheese béo nhẹ chuẩn vị.',
+                'image_file' => 'banh-pho-mai-chanh-day.jpg',
+                'price' => 42000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Bánh ngọt',
+                'name' => 'Bánh Matcha Crepe ngàn lớp',
+                'description' => 'Hàng chục lớp vỏ bánh crepe mỏng mịn xen kem tươi matcha Uji thanh tao.',
+                'image_file' => 'banh-tiramisu-cacao.jpg',
+                'price' => 49000,
+                'status' => 'available',
+            ],
+            [
+                'category' => 'Bánh ngọt',
+                'name' => 'Bánh Brownie socola óc chó',
+                'description' => 'Bánh brownie nướng ẩm đặc vị socola đen quyện hạt óc chó rang giòn bùi.',
+                'image_file' => 'banh-mousse-socola-bi.jpg',
+                'price' => 38000,
+                'status' => 'available',
             ],
         ];
 
