@@ -27,7 +27,7 @@ class CustomerCatalogController extends Controller
     }
 
     /**
-     * GET /api/customer/tables/verify-qr?token=... (hoặc ?table_number=... trên máy ảo)
+     * GET /api/customer/tables/verify-qr?token=... (hoặc ?table_number=... khi bật ALLOW_MANUAL_TABLE)
      */
     public function verifyQr(Request $request): JsonResponse
     {
@@ -42,6 +42,15 @@ class CustomerCatalogController extends Controller
                 $table = DiningTable::where('qr_token', $rawToken)->first();
             }
         } elseif ($request->filled('table_number')) {
+            if (! config('cafe.allow_manual_table', false)) {
+                return response()->json([
+                    'message' => 'Chức năng chọn số bàn thủ công đang tắt. Vui lòng quét mã QR tại bàn.',
+                    'errors' => [
+                        'table_number' => ['Chức năng chọn số bàn thủ công đang tắt. Vui lòng quét mã QR tại bàn.'],
+                    ],
+                ], 422);
+            }
+
             $tableNumber = (int) $request->query('table_number');
             if ($tableNumber > 0) {
                 $table = DiningTable::where('table_number', $tableNumber)->first();

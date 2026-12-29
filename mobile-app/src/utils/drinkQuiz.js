@@ -11,7 +11,8 @@ const CAKE_CAT = ['bánh'];
 const COFFEE_KW = ['cà phê', 'espresso', 'cold brew', 'americano', 'latte', 'robusta', 'arabica'];
 
 // Mỗi lựa chọn: cats = từ khóa tên danh mục, kw = từ khóa tên/mô tả,
-// onlyCats/excludeCats = lọc mạnh theo danh mục, price = [min, max] ngân sách.
+// onlyCats/excludeCats = lọc mạnh theo danh mục, excludeNameWords = loại nguyên từ có dấu theo tên món,
+// price = [min, max] ngân sách.
 export const QUESTIONS = [
   {
     key: 'type',
@@ -40,9 +41,9 @@ export const QUESTIONS = [
     q: 'Bạn muốn dùng kiểu nào?',
     skipForCake: true,
     options: [
-      { icon: '🧊', label: 'Mát lạnh với đá', reason: 'Mát lạnh', kw: ['đá', 'lạnh', 'mát', 'ủ lạnh'] },
-      { icon: '🍨', label: 'Đá xay mịn', reason: 'Đá xay mát lạnh', cats: ['đá xay'], kw: ['đá xay', 'xay', 'tuyết', 'kem tươi'] },
-      { icon: '🔥', label: 'Nóng ấm', reason: 'Dùng nóng', kw: ['nóng', 'nướng', 'trứng'] },
+      { icon: '🧊', label: 'Mát lạnh với đá', reason: 'Mát lạnh', kw: ['đá', 'lạnh', 'mát', 'ủ lạnh'], excludeNameWords: ['nóng'] },
+      { icon: '🍨', label: 'Đá xay mịn', reason: 'Đá xay mát lạnh', cats: ['đá xay'], kw: ['đá xay', 'xay', 'tuyết', 'kem tươi'], excludeNameWords: ['nóng'] },
+      { icon: '🔥', label: 'Nóng ấm', reason: 'Dùng nóng', kw: ['nóng', 'nướng', 'trứng'], excludeNameWords: ['đá', 'đá xay', 'lạnh'] },
       { icon: '👌', label: 'Sao cũng được', reason: null, kw: [] }
     ]
   },
@@ -70,6 +71,24 @@ export const QUESTIONS = [
 
 function lower(value) {
   return String(value || '').normalize('NFC').toLowerCase();
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchWholeWord(text, word) {
+  let normalizedText = lower(text);
+  let normalizedWord = lower(word).trim();
+  if (!normalizedWord) {
+    return false;
+  }
+  let pattern = '(^|[^\\p{L}\\p{N}])' + escapeRegex(normalizedWord).replace(/\s+/g, '\\s+') + '(?=$|[^\\p{L}\\p{N}])';
+  return new RegExp(pattern, 'u').test(normalizedText);
+}
+
+function matchAnyWholeWord(text, words) {
+  return (words || []).some(function (w) { return matchWholeWord(text, w); });
 }
 
 function matchAny(haystack, keywords) {
@@ -100,6 +119,10 @@ function scoreProduct(product, answers) {
       return;
     }
     if (opt.excludeCats && matchAny(cat, opt.excludeCats)) {
+      score -= 100;
+      return;
+    }
+    if (opt.excludeNameWords && matchAnyWholeWord(product.name, opt.excludeNameWords)) {
       score -= 100;
       return;
     }

@@ -135,7 +135,15 @@
                 @forelse($recentOrders as $o)
                     <tr>
                         <td class="fw-semibold">{{ $o->order_code }}</td>
-                        <td>Bàn {{ $o->table?->table_number }}</td>
+                        <td>
+                            @if(($o->order_type ?? 'dine_in') === 'takeaway')
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning">Mang đi</span>
+                            @elseif($o->table?->table_number)
+                                Bàn {{ $o->table->table_number }}
+                            @else
+                                —
+                            @endif
+                        </td>
                         <td>{{ $o->customer?->name ?? 'Khách lẻ' }}</td>
                         <td>
                             @if($o->payment_status === 'paid' || $o->status === 'completed')

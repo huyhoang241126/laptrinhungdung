@@ -11,12 +11,12 @@
                 <form method="POST" action="{{ route('admin.categories.store') }}">
                     @csrf
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" placeholder="Ví dụ: Cà phê, Trà trái cây..." required>
+                        <label for="newCategoryName" class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
+                        <input type="text" id="newCategoryName" name="name" class="form-control" autocomplete="off" placeholder="Ví dụ: Cà phê, Trà trái cây..." required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Mô tả</label>
-                        <textarea name="description" rows="3" class="form-control" placeholder="Mô tả ngắn gọn về nhóm đồ uống"></textarea>
+                        <label for="newCategoryDescription" class="form-label fw-semibold">Mô tả</label>
+                        <textarea id="newCategoryDescription" name="description" rows="3" class="form-control" autocomplete="off" placeholder="Mô tả ngắn gọn về nhóm đồ uống"></textarea>
                     </div>
                     <button type="submit" class="btn btn-coffee w-100">Thêm danh mục</button>
                 </form>
@@ -51,10 +51,10 @@
                                         @csrf
                                         @method('PUT')
                                         <div class="col-md-5">
-                                            <input type="text" name="name" class="form-control form-control-sm fw-semibold" value="{{ $cat->name }}" required>
+                                            <input type="text" name="name" class="form-control form-control-sm fw-semibold" aria-label="Tên danh mục" autocomplete="off" value="{{ $cat->name }}" required>
                                         </div>
                                         <div class="col-md-5">
-                                            <input type="text" name="description" class="form-control form-control-sm" value="{{ $cat->description }}" placeholder="Mô tả...">
+                                            <input type="text" name="description" class="form-control form-control-sm" aria-label="Mô tả danh mục" autocomplete="off" value="{{ $cat->description }}" placeholder="Mô tả...">
                                         </div>
                                         <div class="col-md-2">
                                             <button type="submit" class="btn btn-sm btn-outline-primary w-100 text-nowrap">Lưu</button>

@@ -39,7 +39,8 @@ Route::prefix('customer')->group(function () {
             Route::put('profile', [CustomerAuthController::class, 'updateProfile']);
 
             // Quét QR Bàn & Thực đơn
-            Route::get('tables/verify-qr', [CustomerCatalogController::class, 'verifyQr']);
+            Route::get('tables/verify-qr', [CustomerCatalogController::class, 'verifyQr'])
+                ->middleware('throttle:30,1');
             Route::get('categories', [CustomerCatalogController::class, 'categories']);
             Route::get('products', [CustomerCatalogController::class, 'products']);
             Route::get('products/{id}', [CustomerCatalogController::class, 'show'])->whereNumber('id');

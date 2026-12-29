@@ -304,7 +304,7 @@
         const stt = order.queue_number ? `#${String(order.queue_number).padStart(2, '0')}` : `#${order.id}`;
         const locationBadge = order.order_type === 'takeaway'
             ? '<span class="takeaway-pill">MANG ĐI</span>'
-            : `<span class="table-pill">BÀN ${order.table_number}</span>`;
+            : `<span class="table-pill">${order.table_number ? `BÀN ${escapeHtml(order.table_number)}` : '—'}</span>`;
 
         return `
             <div class="d-flex align-items-center gap-1">
@@ -511,7 +511,7 @@
                     const stt = o.queue_number ? `#${String(o.queue_number).padStart(2, '0')}` : `#${o.id}`;
                     const locLabel = o.order_type === 'takeaway'
                         ? '<span class="badge bg-warning text-dark">Mang đi</span>'
-                        : `<span class="badge bg-dark">Bàn ${o.table_number}</span>`;
+                        : (o.table_number ? `<span class="badge bg-dark">Bàn ${escapeHtml(o.table_number)}</span>` : '<span class="text-muted">—</span>');
                     return `
                         <tr>
                             <td><span class="badge bg-warning-subtle text-dark border me-1">${escapeHtml(stt)}</span><strong>${escapeHtml(o.order_code)}</strong></td>

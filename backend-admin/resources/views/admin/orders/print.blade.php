@@ -113,8 +113,10 @@
         <div class="table-banner">
             @if(($order->order_type ?? 'dine_in') === 'takeaway')
                 MANG ĐI (TAKEAWAY)
+            @elseif($order->table?->table_number)
+                BÀN SỐ {{ $order->table->table_number }}
             @else
-                BÀN SỐ {{ $order->table?->table_number }}
+                —
             @endif
         </div>
         <div class="fw-bold">PHIẾU THANH TOÁN & PHA CHẾ</div>

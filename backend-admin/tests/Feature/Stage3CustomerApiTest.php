@@ -109,7 +109,9 @@ class Stage3CustomerApiTest extends TestCase
 
         // 3. Verify QR sai token -> 422
         $this->getJson('/api/customer/tables/verify-qr?token=WRONG_TOKEN_999')
-            ->assertStatus(422);
+            ->assertStatus(422)
+            ->assertJsonMissingPath('qr_token')
+            ->assertJsonMissingPath('data.qr_token');
 
         // 4. Kiểm tra danh mục & sản phẩm (best-seller fallback 4 món, lọc category & search, image_path tương đối)
         $this->getJson('/api/customer/categories')
@@ -220,6 +222,49 @@ class Stage3CustomerApiTest extends TestCase
         $this->assertSame('paid', $orderRes->json('order.payment_status'));
         $this->assertNull($orderRes->json('vietqr'));
         $this->assertSame('Trà đào cam sả', $orderRes->json('order.items.0.product_name'));
+    }
+
+    public function test_verify_qr_rejects_manual_table_number_when_flag_disabled_and_allows_when_enabled(): void
+    {
+        $customer = Customer::where('phone', '0901234567')->firstOrFail();
+        Sanctum::actingAs($customer);
+
+        $table = DiningTable::where('table_number', 4)->firstOrFail();
+
+        // Mặc định trong config/cafe.php là false
+        $this->assertFalse((bool) config('cafe.allow_manual_table'));
+
+        // 1. Khi cờ ALLOW_MANUAL_TABLE tắt -> từ chối table_number với 422 và KHÔNG trả qr_token
+        config(['cafe.allow_manual_table' => false]);
+        $deniedRes = $this->getJson('/api/customer/tables/verify-qr?table_number=4')
+            ->assertStatus(422)
+            ->assertJsonMissingPath('qr_token')
+            ->assertJsonMissingPath('data.qr_token');
+
+        $this->assertStringNotContainsString($table->qr_token, $deniedRes->getContent());
+
+        // 2. Khi cờ ALLOW_MANUAL_TABLE bật -> chấp nhận table_number và trả thông tin bàn
+        config(['cafe.allow_manual_table' => true]);
+        $this->getJson('/api/customer/tables/verify-qr?table_number=4')
+            ->assertStatus(200)
+            ->assertJsonPath('data.table_id', $table->id)
+            ->assertJsonPath('data.table_number', 4)
+            ->assertJsonPath('data.qr_token', $table->qr_token);
+    }
+
+    public function test_verify_qr_route_is_throttled(): void
+    {
+        $customer = Customer::where('phone', '0901234567')->firstOrFail();
+        Sanctum::actingAs($customer);
+
+        $table = DiningTable::where('table_number', 1)->firstOrFail();
+        $url = '/api/customer/tables/verify-qr?token='.urlencode('COFFEE_QR|'.$table->qr_token);
+
+        for ($i = 0; $i < 30; $i++) {
+            $this->getJson($url)->assertStatus(200);
+        }
+
+        $this->getJson($url)->assertStatus(429);
     }
 }
 

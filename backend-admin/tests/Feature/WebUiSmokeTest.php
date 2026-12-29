@@ -300,6 +300,66 @@ class WebUiSmokeTest extends TestCase
         $this->app['auth']->forgetGuards();
     }
 
+    public function test_dashboard_renders_takeaway_dine_in_and_missing_table_labels_correctly(): void
+    {
+        $table = DiningTable::where('table_number', 3)->firstOrFail();
+
+        $takeawayOrder = Order::create([
+            'order_code' => 'HDTEST-TAKEAWAY-01',
+            'order_type' => 'takeaway',
+            'table_id' => null,
+            'user_id' => $this->admin->id,
+            'order_date' => now(),
+            'total_amount' => 35000,
+            'discount_amount' => 0,
+            'final_amount' => 35000,
+            'status' => 'completed',
+            'payment_status' => 'paid',
+            'preparation_status' => 'served',
+        ]);
+
+        $dineInOrder = Order::create([
+            'order_code' => 'HDTEST-DINEIN-02',
+            'order_type' => 'dine_in',
+            'table_id' => $table->id,
+            'user_id' => $this->admin->id,
+            'order_date' => now()->subMinute(),
+            'total_amount' => 45000,
+            'discount_amount' => 0,
+            'final_amount' => 45000,
+            'status' => 'completed',
+            'payment_status' => 'paid',
+            'preparation_status' => 'served',
+        ]);
+
+        $missingTableOrder = Order::create([
+            'order_code' => 'HDTEST-NOTABLE-03',
+            'order_type' => 'dine_in',
+            'table_id' => null,
+            'user_id' => $this->admin->id,
+            'order_date' => now()->subMinutes(2),
+            'total_amount' => 25000,
+            'discount_amount' => 0,
+            'final_amount' => 25000,
+            'status' => 'completed',
+            'payment_status' => 'paid',
+            'preparation_status' => 'served',
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.dashboard'));
+        $response->assertOk();
+
+        $html = (string) $response->getContent();
+        $this->assertMatchesRegularExpression('/HDTEST-TAKEAWAY-01.*?Mang đi/s', $html);
+        $this->assertMatchesRegularExpression('/HDTEST-DINEIN-02.*?Bàn 3/s', $html);
+        $this->assertMatchesRegularExpression('/HDTEST-NOTABLE-03.*?—/s', $html);
+        $this->assertDoesNotMatchRegularExpression('/<td>\s*Bàn\s*<\/td>/u', $html);
+
+        $this->assertNotNull($takeawayOrder->id);
+        $this->assertNotNull($dineInOrder->id);
+        $this->assertNotNull($missingTableOrder->id);
+    }
+
     /**
      * @return array<int, RoutingRoute>
      */

@@ -65,8 +65,10 @@
                         <td>
                             @if(($o->order_type ?? 'dine_in') === 'takeaway')
                                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning">Mang đi</span>
+                            @elseif($o->table?->table_number)
+                                Bàn {{ $o->table->table_number }}
                             @else
-                                Bàn {{ $o->table?->table_number }}
+                                —
                             @endif
                         </td>
                         <td>{{ $o->barista?->name ?? $o->user?->name ?? '-' }}</td>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import Button from '../components/Button';
 import Card from '../components/Card';
@@ -21,7 +22,7 @@ import { getApiErrorMessage } from '../utils/errors';
 
 export default function ProfileScreen({ navigation }) {
   const theme = useTheme();
-  const { customer, serverUrl, logout, setCustomer } = useAuth();
+  const { customer, serverUrl, logout, setCustomer, refreshProfile } = useAuth();
   const { resetAllCartState } = useCart();
 
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -29,6 +30,14 @@ export default function ProfileScreen({ navigation }) {
   const [birthdayInput, setBirthdayInput] = useState(customer?.birthday || '');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshProfile().catch(() => {
+        // Giữ dữ liệu đang có khi lỗi mạng, không làm crash màn hình
+      });
+    }, [refreshProfile])
+  );
 
   const openEditModal = () => {
     setNameInput(customer?.name || '');

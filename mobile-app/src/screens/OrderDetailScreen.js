@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import Button from '../components/Button';
 import Card from '../components/Card';
@@ -34,7 +35,7 @@ function computeCurrentStepIndex(order) {
   return 1;
 }
 
-function getPaymentMethodStamp(order) {
+export function getPaymentMethodStamp(order) {
   if (!order) return '';
   if (order.payment_status === 'refunded') {
     return 'ĐÃ HOÀN TIỀN';
@@ -47,6 +48,9 @@ function getPaymentMethodStamp(order) {
       return 'ĐÃ THANH TOÁN TIỀN MẶT';
     }
     return 'ĐÃ THANH TOÁN VIETQR';
+  }
+  if (order.payment_status === 'pending_verification') {
+    return 'ĐANG CHỜ DUYỆT VIETQR';
   }
   if (order.payment_method === 'pending_cash') {
     return 'CHỜ THU TIỀN MẶT TẠI QUẦY';
@@ -64,6 +68,7 @@ export default function OrderDetailScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const loadedOrderIdRef = useRef(null);
 
   const loadOrder = useCallback(
     async ({ silent = false } = {}) => {
@@ -73,6 +78,7 @@ export default function OrderDetailScreen({ route, navigation }) {
       try {
         const res = await api.get(`/customer/orders/${orderId}`);
         const data = res.data?.data ?? res.data;
+        loadedOrderIdRef.current = orderId;
         setOrder(data);
       } catch (err) {
         if (!silent) {
@@ -86,17 +92,19 @@ export default function OrderDetailScreen({ route, navigation }) {
     [orderId]
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        loadOrder();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadOrder]);
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          loadOrder({ silent: loadedOrderIdRef.current === orderId });
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [loadOrder, orderId])
+  );
 
   const orderStatus = order?.status;
   const prepStatus = order?.preparation_status;
@@ -270,7 +278,14 @@ export default function OrderDetailScreen({ route, navigation }) {
             order.payment_status !== 'refunded' &&
             order.status !== 'cancelled' ? (
               <View style={styles.unpaidActions}>
-                {order.payment_method === 'pending_cash' ? (
+                {order.payment_status === 'pending_verification' ? (
+                  <View style={styles.verifyingNoticeBox}>
+                    <Ionicons name="time-outline" size={22} color="#B45309" />
+                    <Text style={styles.verifyingNoticeText}>
+                      Bạn đã báo chuyển khoản VietQR. Thu ngân đang xác nhận thanh toán — vui lòng chờ, không cần chuyển khoản lại.
+                    </Text>
+                  </View>
+                ) : order.payment_method === 'pending_cash' ? (
                   <View style={styles.cashNoticeBox}>
                     <Ionicons name="cash-outline" size={22} color="#15803D" />
                     <Text style={styles.cashNoticeText}>
@@ -496,6 +511,21 @@ const styles = StyleSheet.create({
   cancelledTitle: { color: '#991B1B', fontWeight: '800', fontSize: 15 },
   cancelledSub: { color: '#B91C1C', fontSize: 15 },
   unpaidActions: { gap: 10 },
+  verifyingNoticeBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FEF3C7',
+    padding: 12,
+    borderRadius: 12,
+  },
+  verifyingNoticeText: {
+    flex: 1,
+    color: '#92400E',
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 21,
+  },
   cashNoticeBox: {
     flexDirection: 'row',
     alignItems: 'center',

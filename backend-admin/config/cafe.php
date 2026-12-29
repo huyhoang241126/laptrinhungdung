@@ -12,5 +12,8 @@ return [
 
     // Bật/tắt hiển thị tài khoản demo sẵn trên trang đăng nhập Web Admin (ẩn khi deploy thật)
     'show_demo_login' => filter_var(env('CAFE_SHOW_DEMO_LOGIN', false), FILTER_VALIDATE_BOOLEAN),
+
+    // Bật/tắt cho phép chọn/nhập số bàn thủ công qua API verify-qr (chỉ dùng khi demo/máy ảo; mặc định false)
+    'allow_manual_table' => filter_var(env('ALLOW_MANUAL_TABLE', false), FILTER_VALIDATE_BOOLEAN),
 ];
 

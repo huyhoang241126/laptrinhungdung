@@ -21,26 +21,51 @@ export function confirmAction({
   cancelText = 'Hủy',
   destructive = false,
   onConfirm,
+  onCancel,
 }) {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const ok = window.confirm(`${title}\n\n${message || ''}`);
-    if (ok && typeof onConfirm === 'function') {
-      onConfirm();
+    if (ok) {
+      if (typeof onConfirm === 'function') {
+        onConfirm();
+      }
+    } else if (typeof onCancel === 'function') {
+      onCancel();
     }
     return;
   }
 
-  Alert.alert(title, message || '', [
-    { text: cancelText, style: 'cancel' },
+  Alert.alert(
+    title,
+    message || '',
+    [
+      {
+        text: cancelText,
+        style: 'cancel',
+        onPress: () => {
+          if (typeof onCancel === 'function') {
+            onCancel();
+          }
+        },
+      },
+      {
+        text: confirmText,
+        style: destructive ? 'destructive' : 'default',
+        onPress: () => {
+          if (typeof onConfirm === 'function') {
+            onConfirm();
+          }
+        },
+      },
+    ],
     {
-      text: confirmText,
-      style: destructive ? 'destructive' : 'default',
-      onPress: () => {
-        if (typeof onConfirm === 'function') {
-          onConfirm();
+      cancelable: true,
+      onDismiss: () => {
+        if (typeof onCancel === 'function') {
+          onCancel();
         }
       },
-    },
-  ]);
+    }
+  );
 }
 

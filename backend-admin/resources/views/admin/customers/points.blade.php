@@ -50,12 +50,12 @@
                     <input type="hidden" name="phone" value="{{ $customer->phone }}">
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Số dư điểm mới <span class="text-danger">*</span></label>
-                        <input type="number" name="points" class="form-control fw-bold" min="0" value="{{ old('points', $customer->points) }}" required>
+                        <label for="adjustCustomerPoints" class="form-label fw-semibold">Số dư điểm mới <span class="text-danger">*</span></label>
+                        <input type="number" id="adjustCustomerPoints" name="points" class="form-control fw-bold" min="0" value="{{ old('points', $customer->points) }}" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Lý do điều chỉnh <span class="text-danger">*</span></label>
-                        <input type="text" name="points_reason" class="form-control" value="{{ old('points_reason') }}" placeholder="Bắt buộc nhập lý do rõ ràng..." required>
+                        <label for="adjustCustomerPointsReason" class="form-label fw-semibold">Lý do điều chỉnh <span class="text-danger">*</span></label>
+                        <input type="text" id="adjustCustomerPointsReason" name="points_reason" class="form-control" value="{{ old('points_reason') }}" placeholder="Bắt buộc nhập lý do rõ ràng..." required>
                     </div>
                     <button type="submit" class="btn btn-coffee w-100">Ghi nhận điều chỉnh</button>
                 </form>

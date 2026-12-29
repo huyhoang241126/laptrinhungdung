@@ -27,32 +27,32 @@
             <form method="POST" action="{{ route('admin.customers.loyalty-settings') }}" class="row g-3 align-items-end">
                 @csrf
                 <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Ngưỡng Bạc (điểm)</label>
-                    <input type="number" name="tier_silver_min_points" class="form-control form-control-sm" value="{{ $loyaltySettings['tier_silver_min_points'] }}" min="10" required>
+                    <label for="tierSilverMinPoints" class="form-label small fw-semibold">Ngưỡng Bạc (điểm)</label>
+                    <input type="number" id="tierSilverMinPoints" name="tier_silver_min_points" class="form-control form-control-sm" autocomplete="off" value="{{ $loyaltySettings['tier_silver_min_points'] }}" min="10" required>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Ngưỡng Vàng (điểm)</label>
-                    <input type="number" name="tier_gold_min_points" class="form-control form-control-sm" value="{{ $loyaltySettings['tier_gold_min_points'] }}" min="20" required>
+                    <label for="tierGoldMinPoints" class="form-label small fw-semibold">Ngưỡng Vàng (điểm)</label>
+                    <input type="number" id="tierGoldMinPoints" name="tier_gold_min_points" class="form-control form-control-sm" autocomplete="off" value="{{ $loyaltySettings['tier_gold_min_points'] }}" min="20" required>
                 </div>
                 <div class="col-md-1">
-                    <label class="form-label small fw-semibold">HS Đồng</label>
-                    <input type="number" step="0.1" name="tier_bronze_multiplier" class="form-control form-control-sm" value="{{ $loyaltySettings['tier_bronze_multiplier'] }}" required>
+                    <label for="tierBronzeMultiplier" class="form-label small fw-semibold">HS Đồng</label>
+                    <input type="number" id="tierBronzeMultiplier" step="0.1" name="tier_bronze_multiplier" class="form-control form-control-sm" autocomplete="off" value="{{ $loyaltySettings['tier_bronze_multiplier'] }}" required>
                 </div>
                 <div class="col-md-1">
-                    <label class="form-label small fw-semibold">HS Bạc</label>
-                    <input type="number" step="0.1" name="tier_silver_multiplier" class="form-control form-control-sm" value="{{ $loyaltySettings['tier_silver_multiplier'] }}" required>
+                    <label for="tierSilverMultiplier" class="form-label small fw-semibold">HS Bạc</label>
+                    <input type="number" id="tierSilverMultiplier" step="0.1" name="tier_silver_multiplier" class="form-control form-control-sm" autocomplete="off" value="{{ $loyaltySettings['tier_silver_multiplier'] }}" required>
                 </div>
                 <div class="col-md-1">
-                    <label class="form-label small fw-semibold">HS Vàng</label>
-                    <input type="number" step="0.1" name="tier_gold_multiplier" class="form-control form-control-sm" value="{{ $loyaltySettings['tier_gold_multiplier'] }}" required>
+                    <label for="tierGoldMultiplier" class="form-label small fw-semibold">HS Vàng</label>
+                    <input type="number" id="tierGoldMultiplier" step="0.1" name="tier_gold_multiplier" class="form-control form-control-sm" autocomplete="off" value="{{ $loyaltySettings['tier_gold_multiplier'] }}" required>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Mã quà sinh nhật</label>
-                    <input type="text" name="birthday_voucher_code" class="form-control form-control-sm text-uppercase" value="{{ $loyaltySettings['birthday_voucher_code'] }}" required>
+                    <label for="birthdayVoucherCode" class="form-label small fw-semibold">Mã quà sinh nhật</label>
+                    <input type="text" id="birthdayVoucherCode" name="birthday_voucher_code" class="form-control form-control-sm text-uppercase" autocomplete="off" value="{{ $loyaltySettings['birthday_voucher_code'] }}" required>
                 </div>
                 <div class="col-md-1">
-                    <label class="form-label small fw-semibold">Hạn (ngày)</label>
-                    <input type="number" name="birthday_voucher_valid_days" class="form-control form-control-sm" value="{{ $loyaltySettings['birthday_voucher_valid_days'] }}" min="1" required>
+                    <label for="birthdayVoucherValidDays" class="form-label small fw-semibold">Hạn (ngày)</label>
+                    <input type="number" id="birthdayVoucherValidDays" name="birthday_voucher_valid_days" class="form-control form-control-sm" autocomplete="off" value="{{ $loyaltySettings['birthday_voucher_valid_days'] }}" min="1" required>
                 </div>
                 <div class="col-md-2">
                     <button type="submit" class="btn btn-sm btn-coffee w-100">Lưu cấu hình</button>
@@ -70,31 +70,31 @@
                 <form method="POST" action="{{ route('admin.customers.store') }}">
                     @csrf
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Họ và tên <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" value="{{ old('name') }}" required>
+                        <label for="newCustomerName" class="form-label fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+                        <input type="text" id="newCustomerName" name="name" class="form-control" autocomplete="name" value="{{ old('name') }}" required>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
-                            <input type="text" name="phone" class="form-control" value="{{ old('phone') }}" required>
+                            <label for="newCustomerPhone" class="form-label fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
+                            <input type="text" id="newCustomerPhone" name="phone" class="form-control" autocomplete="tel" value="{{ old('phone') }}" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Ngày sinh</label>
-                            <input type="date" name="birthday" class="form-control" value="{{ old('birthday') }}">
+                            <label for="newCustomerBirthday" class="form-label fw-semibold">Ngày sinh</label>
+                            <input type="date" id="newCustomerBirthday" name="birthday" class="form-control" autocomplete="bday" value="{{ old('birthday') }}">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Mật khẩu khởi tạo</label>
-                        <input type="text" name="password" class="form-control" value="123456">
+                        <label for="newCustomerPassword" class="form-label fw-semibold">Mật khẩu khởi tạo</label>
+                        <input type="text" id="newCustomerPassword" name="password" class="form-control" autocomplete="new-password" value="123456">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-5">
-                            <label class="form-label fw-semibold">Điểm ban đầu</label>
-                            <input type="number" name="points" class="form-control" min="0" value="{{ old('points', 0) }}" required>
+                            <label for="newCustomerPoints" class="form-label fw-semibold">Điểm ban đầu</label>
+                            <input type="number" id="newCustomerPoints" name="points" class="form-control" autocomplete="off" min="0" value="{{ old('points', 0) }}" required>
                         </div>
                         <div class="col-md-7">
-                            <label class="form-label fw-semibold">Lý do cấp điểm (nếu &gt; 0)</label>
-                            <input type="text" name="points_reason" class="form-control" value="{{ old('points_reason') }}" placeholder="VD: Quà mở thẻ VIP">
+                            <label for="newCustomerPointsReason" class="form-label fw-semibold">Lý do cấp điểm (nếu &gt; 0)</label>
+                            <input type="text" id="newCustomerPointsReason" name="points_reason" class="form-control" autocomplete="off" value="{{ old('points_reason') }}" placeholder="VD: Quà mở thẻ VIP">
                         </div>
                     </div>
                     <button type="submit" class="btn btn-coffee w-100">Thêm thành viên</button>
@@ -108,7 +108,7 @@
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span>Danh sách Thành viên</span>
                 <form method="GET" action="{{ route('admin.customers.index') }}" class="d-flex gap-2">
-                    <input type="text" name="search" class="form-control form-control-sm" value="{{ request('search') }}" placeholder="Tìm tên hoặc SĐT...">
+                    <input type="text" name="search" class="form-control form-control-sm" aria-label="Tìm tên hoặc số điện thoại thành viên" autocomplete="off" value="{{ request('search') }}" placeholder="Tìm tên hoặc SĐT...">
                     <button type="submit" class="btn btn-sm btn-dark">Tìm</button>
                 </form>
             </div>
@@ -152,12 +152,12 @@
                                         @csrf
                                         @method('PUT')
                                         <div class="d-flex gap-2 align-items-center">
-                                            <input type="text" name="name" class="form-control form-control-sm fw-semibold" style="flex: 1 1 160px;" value="{{ $c->name }}" placeholder="Họ và tên" required>
-                                            <input type="text" name="phone" class="form-control form-control-sm" style="width: 128px; flex: 0 0 128px;" value="{{ $c->phone }}" placeholder="Số điện thoại" required>
-                                            <input type="number" name="points" class="form-control form-control-sm text-end fw-bold text-success" style="width: 86px; flex: 0 0 86px;" min="0" value="{{ $c->points }}" required title="Số dư điểm khả dụng">
+                                            <input type="text" name="name" class="form-control form-control-sm fw-semibold" style="flex: 1 1 160px;" aria-label="Họ và tên khách hàng" autocomplete="name" value="{{ $c->name }}" placeholder="Họ và tên" required>
+                                            <input type="text" name="phone" class="form-control form-control-sm" style="width: 128px; flex: 0 0 128px;" aria-label="Số điện thoại khách hàng" autocomplete="tel" value="{{ $c->phone }}" placeholder="Số điện thoại" required>
+                                            <input type="number" name="points" class="form-control form-control-sm text-end fw-bold text-success" style="width: 86px; flex: 0 0 86px;" aria-label="Số dư điểm khả dụng" autocomplete="off" min="0" value="{{ $c->points }}" required title="Số dư điểm khả dụng">
                                         </div>
                                         <div class="d-flex gap-2 align-items-center">
-                                            <input type="text" name="points_reason" class="form-control form-control-sm" placeholder="Nhập lý do nếu điều chỉnh số điểm...">
+                                            <input type="text" name="points_reason" class="form-control form-control-sm" aria-label="Lý do điều chỉnh số điểm" autocomplete="off" placeholder="Nhập lý do nếu điều chỉnh số điểm...">
                                             <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap px-3 flex-shrink-0">
                                                 <i class="bi bi-check2 me-1"></i>Lưu
                                             </button>

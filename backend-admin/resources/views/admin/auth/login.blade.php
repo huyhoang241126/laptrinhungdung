@@ -79,11 +79,11 @@
             @csrf
             <div class="mb-3">
                 <label for="email" class="form-label small fw-semibold">Email Đăng nhập</label>
-                <input id="email" type="email" name="email" class="form-control" value="{{ old('email', config('cafe.show_demo_login') ? 'admin@coffee.test' : '') }}" required autofocus>
+                <input id="email" type="email" name="email" class="form-control" value="{{ old('email', config('cafe.show_demo_login') ? 'admin@coffee.test' : '') }}" autocomplete="username" required autofocus>
             </div>
             <div class="mb-4">
                 <label for="password" class="form-label small fw-semibold">Mật khẩu</label>
-                <input id="password" type="password" name="password" class="form-control" placeholder="••••••••" required>
+                <input id="password" type="password" name="password" class="form-control" placeholder="••••••••" autocomplete="current-password" required>
             </div>
             <button type="submit" class="btn btn-login w-100">
                 <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập Hệ thống

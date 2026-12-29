@@ -102,11 +102,34 @@
                        class="form-control"
                        style="min-height: 44px;"
                        accept="image/jpeg,image/png,image/webp">
-                @if($product->image_path)
-                    <div class="mt-2 small text-muted">
-                        Đường dẫn lưu trữ tương đối: <code>{{ $product->image_path }}</code>
+                @php
+                    $existingImageUrl = filled($product->image_path)
+                        ? asset('storage/' . ltrim((string) $product->image_path, '/'))
+                        : null;
+                @endphp
+                <div
+                    id="dishImagePreviewWrap"
+                    class="mt-2 {{ $existingImageUrl ? 'd-flex' : 'd-none' }} align-items-center gap-3"
+                    data-initial-src="{{ $existingImageUrl ?? '' }}"
+                >
+                    <img
+                        id="dishImagePreviewImg"
+                        @if($existingImageUrl) src="{{ $existingImageUrl }}" @endif
+                        alt="{{ $product->name ?: 'Xem trước ảnh món' }}"
+                        class="rounded border flex-shrink-0 {{ $existingImageUrl ? '' : 'd-none' }}"
+                        style="width: 72px; height: 72px; object-fit: cover;"
+                    >
+                    <div class="small text-muted min-w-0">
+                        <div id="dishImagePreviewLabel" class="fw-semibold text-body">
+                            {{ $existingImageUrl ? 'Ảnh hiện tại' : 'Xem trước ảnh mới' }}
+                        </div>
+                        @if($product->image_path)
+                            <div id="dishImageCurrentPath" class="text-truncate">
+                                Đường dẫn: <code>{{ $product->image_path }}</code>
+                            </div>
+                        @endif
                     </div>
-                @endif
+                </div>
             </div>
         </div>
 

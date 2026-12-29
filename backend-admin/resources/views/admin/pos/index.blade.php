@@ -98,9 +98,10 @@
                                 type="text"
                                 id="posSearchInput"
                                 class="form-control"
+                                aria-label="Tìm nhanh tên món"
                                 placeholder="Tìm nhanh tên món (VD: Cà phê sữa đá, Trà đào)..."
                             >
-                            <button type="button" id="posClearSearchBtn" class="btn btn-outline-secondary d-none">
+                            <button type="button" id="posClearSearchBtn" class="btn btn-outline-secondary d-none" aria-label="Xóa từ khóa tìm kiếm">
                                 <i class="bi bi-x-lg"></i>
                             </button>
                         </div>
@@ -136,8 +137,8 @@
             </div>
             <div class="card-body">
                 <!-- 1. Hình thức phục vụ -->
-                <div class="mb-3">
-                    <label class="form-label small fw-bold mb-1">Hình thức phục vụ</label>
+                <fieldset class="mb-3 border-0 p-0">
+                    <legend class="form-label small fw-bold mb-1 float-none w-auto px-0" style="font-size: 0.875rem;">Hình thức phục vụ</legend>
                     <div class="btn-group w-100 mb-2" role="group">
                         <input type="radio" class="btn-check" name="posOrderType" id="posTypeDineIn" value="dine_in" checked>
                         <label class="btn btn-outline-dark btn-sm fw-semibold" for="posTypeDineIn">
@@ -149,7 +150,7 @@
                         </label>
                     </div>
                     <div id="posTableSelectWrap">
-                        <select id="posTableSelect" class="form-select form-select-sm">
+                        <select id="posTableSelect" class="form-select form-select-sm" aria-label="Chọn bàn phục vụ">
                             @foreach($tables as $t)
                                 <option value="{{ $t->id }}">
                                     Bàn số {{ $t->table_number }} ({{ $t->capacity }} ghế) - {{ $t->status === 'occupied' ? 'Đang có khách' : 'Trống' }}
@@ -157,11 +158,11 @@
                             @endforeach
                         </select>
                     </div>
-                </div>
+                </fieldset>
 
                 <!-- 2. Tìm khách hàng thành viên theo SĐT -->
                 <div class="mb-3">
-                    <label class="form-label small fw-bold mb-1">Khách hàng thành viên (Tùy chọn)</label>
+                    <label for="posCustomerQuery" class="form-label small fw-bold mb-1">Khách hàng thành viên (Tùy chọn)</label>
                     <div id="posSelectedCustomerBox" class="d-none border rounded-3 p-2 bg-body-tertiary mb-1">
                         <div class="d-flex justify-content-between align-items-center gap-2">
                             <div>
@@ -210,17 +211,19 @@
                         <span class="fs-5 fw-bold text-danger" id="posCartTotal">0 đ</span>
                     </div>
 
-                    <label class="form-label small fw-bold mb-1">Phương thức thanh toán</label>
-                    <div class="btn-group w-100 mb-2" role="group">
-                        <input type="radio" class="btn-check" name="posPaymentMethod" id="posPayCash" value="cash" checked>
-                        <label class="btn btn-outline-success btn-sm fw-semibold" for="posPayCash">
-                            <i class="bi bi-cash-coin me-1"></i>Tiền mặt
-                        </label>
-                        <input type="radio" class="btn-check" name="posPaymentMethod" id="posPayVietqr" value="vietqr">
-                        <label class="btn btn-outline-primary btn-sm fw-semibold" for="posPayVietqr">
-                            <i class="bi bi-qr-code me-1"></i>VietQR
-                        </label>
-                    </div>
+                    <fieldset class="border-0 p-0 m-0">
+                        <legend class="form-label small fw-bold mb-1 float-none w-auto px-0" style="font-size: 0.875rem;">Phương thức thanh toán</legend>
+                        <div class="btn-group w-100 mb-2" role="group">
+                            <input type="radio" class="btn-check" name="posPaymentMethod" id="posPayCash" value="cash" checked>
+                            <label class="btn btn-outline-success btn-sm fw-semibold" for="posPayCash">
+                                <i class="bi bi-cash-coin me-1"></i>Tiền mặt
+                            </label>
+                            <input type="radio" class="btn-check" name="posPaymentMethod" id="posPayVietqr" value="vietqr">
+                            <label class="btn btn-outline-primary btn-sm fw-semibold" for="posPayVietqr">
+                                <i class="bi bi-qr-code me-1"></i>VietQR
+                            </label>
+                        </div>
+                    </fieldset>
 
                     <div id="posCashBox" class="border rounded-3 p-2 bg-body-tertiary">
                         <label for="posAmountReceived" class="form-label small fw-semibold mb-1">Tiền khách đưa (VND)</label>
@@ -280,11 +283,11 @@
                     <input type="text" id="posModalNote" class="form-control form-control-sm" maxlength="255" placeholder="VD: Ít ngọt, khuấy đều...">
                 </div>
                 <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
-                    <span class="small fw-bold">Số lượng:</span>
+                    <label for="posModalQty" class="small fw-bold mb-0">Số lượng:</label>
                     <div class="input-group input-group-sm" style="width: 120px;">
-                        <button type="button" class="btn btn-outline-secondary" id="posModalQtyMinus">-</button>
-                        <input type="text" class="form-control text-center fw-bold" id="posModalQty" value="1" readonly>
-                        <button type="button" class="btn btn-outline-secondary" id="posModalQtyPlus">+</button>
+                        <button type="button" class="btn btn-outline-secondary" id="posModalQtyMinus" aria-label="Giảm số lượng">-</button>
+                        <input type="text" class="form-control text-center fw-bold" id="posModalQty" aria-label="Số lượng" value="1" readonly>
+                        <button type="button" class="btn btn-outline-secondary" id="posModalQtyPlus" aria-label="Tăng số lượng">+</button>
                     </div>
                 </div>
             </div>
@@ -336,7 +339,7 @@
 
                 <div id="posResQrBox" class="d-none text-center border rounded-3 p-3 mb-3">
                     <div class="small fw-bold text-primary mb-2">Khách quét mã VietQR để thanh toán</div>
-                    <img id="posResQrImg" src="" alt="VietQR" class="img-fluid rounded border mb-2" style="max-height: 240px;">
+                    <img id="posResQrImg" alt="VietQR" class="img-fluid rounded border mb-2 d-none" style="max-height: 240px;">
                     <div class="small text-muted" id="posResQrInfo">--</div>
                     <button type="button" id="posResConfirmQrBtn" class="btn btn-success w-100 fw-bold mt-3">
                         <i class="bi bi-check2-circle me-1"></i>Xác nhận đã nhận tiền VietQR
@@ -877,6 +880,13 @@
         }
     }
 
+    function resetResultQrImg() {
+        const qrImg = document.getElementById('posResQrImg');
+        if (!qrImg) return;
+        qrImg.removeAttribute('src');
+        qrImg.classList.add('d-none');
+    }
+
     function showResultModal(order, vietqr) {
         const stt = `#${String(order.queue_number || order.id).padStart(2, '0')}`;
         document.getElementById('posResultTitle').textContent = order.payment_status === 'paid'
@@ -908,11 +918,16 @@
         }
 
         const qrBox = document.getElementById('posResQrBox');
+        const qrImg = document.getElementById('posResQrImg');
         if (order.payment_status !== 'paid' && vietqr?.qr_url) {
-            document.getElementById('posResQrImg').src = vietqr.qr_url;
+            if (qrImg) {
+                qrImg.setAttribute('src', vietqr.qr_url);
+                qrImg.classList.remove('d-none');
+            }
             document.getElementById('posResQrInfo').textContent = `${vietqr.bank_name || vietqr.bank_id} • STK: ${vietqr.account_no} • ND: ${vietqr.transfer_content}`;
             qrBox.classList.remove('d-none');
         } else {
+            resetResultQrImg();
             qrBox.classList.add('d-none');
         }
 
@@ -943,6 +958,7 @@
                 showToast(payload.message || 'Không thể xác nhận thanh toán.', true);
                 return;
             }
+            resetResultQrImg();
             document.getElementById('posResQrBox').classList.add('d-none');
             document.getElementById('posResultTitle').textContent = 'Đã xác nhận VietQR & Chuyển pha chế';
             if (Number(payload.order?.points_earned || 0) > 0) {
@@ -1045,6 +1061,22 @@
     });
 
     document.getElementById('posSubmitBtn')?.addEventListener('click', submitPosOrder);
+
+    // Gỡ src ảnh VietQR khi bắt đầu đơn mới hoặc đóng modal kết quả
+    document.getElementById('posResNewOrderBtn')?.addEventListener('click', () => {
+        resetResultQrImg();
+        document.getElementById('posResQrBox')?.classList.add('d-none');
+    });
+    document.getElementById('posResultModal')?.addEventListener('hidden.bs.modal', () => {
+        resetResultQrImg();
+    });
+
+    // Blur phần tử đang focus bên trong modal khi đóng để tránh cảnh báo aria-hidden
+    document.getElementById('posProductModal')?.addEventListener('hide.bs.modal', function () {
+        if (document.activeElement && this.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+        }
+    });
 
     // Quiz tư vấn chọn món: nhân viên hỏi khách 5 câu, bấm "Thêm vào đơn" để mở ngay hộp chọn tùy chọn món.
     document.getElementById('posQuizBtn')?.addEventListener('click', () => {

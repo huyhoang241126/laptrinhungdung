@@ -21,7 +21,7 @@
                     @method('PUT')
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Ngân hàng thụ hưởng (Chuẩn Napas) <span class="text-danger">*</span></label>
+                        <label for="bankIdSelect" class="form-label fw-semibold">Ngân hàng thụ hưởng (Chuẩn Napas) <span class="text-danger">*</span></label>
                         <select name="bank_id" id="bankIdSelect" class="form-select" required>
                             @foreach($banks as $code => $label)
                                 <option value="{{ $code }}" data-bank-name="{{ $label }}" @selected(old('bank_id', $bankSetting->bank_id) === $code)>
@@ -34,11 +34,11 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Số tài khoản ngân hàng <span class="text-danger">*</span></label>
+                            <label for="accountNoInput" class="form-label fw-semibold">Số tài khoản ngân hàng <span class="text-danger">*</span></label>
                             <input type="text" name="account_no" id="accountNoInput" class="form-control fw-bold" value="{{ old('account_no', $bankSetting->account_no) }}" placeholder="VD: 0123456789" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Mẫu hiển thị QR</label>
+                            <label for="qrTemplateSelect" class="form-label fw-semibold">Mẫu hiển thị QR</label>
                             <select name="qr_template" id="qrTemplateSelect" class="form-select">
                                 <option value="compact2" @selected(old('qr_template', $bankSetting->qr_template) === 'compact2')>compact2 (Chuẩn có Logo + Số tiền)</option>
                                 <option value="compact" @selected(old('qr_template', $bankSetting->qr_template) === 'compact')>compact (Gọn nhẹ)</option>
@@ -49,7 +49,7 @@
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label fw-semibold">Tên chủ tài khoản (In hoa không dấu) <span class="text-danger">*</span></label>
+                        <label for="accountNameInput" class="form-label fw-semibold">Tên chủ tài khoản (In hoa không dấu) <span class="text-danger">*</span></label>
                         <input type="text" name="account_name" id="accountNameInput" class="form-control text-uppercase fw-semibold" value="{{ old('account_name', $bankSetting->account_name) }}" placeholder="VD: NGUYEN VAN A" required>
                     </div>
 

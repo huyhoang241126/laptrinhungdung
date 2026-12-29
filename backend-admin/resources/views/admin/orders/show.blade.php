@@ -30,8 +30,10 @@
                 <span>
                     @if(($order->order_type ?? 'dine_in') === 'takeaway')
                         <span class="badge bg-warning-subtle text-warning-emphasis border border-warning">Mang đi (Takeaway)</span>
+                    @elseif($order->table?->table_number)
+                        Bàn số {{ $order->table->table_number }}
                     @else
-                        Bàn số {{ $order->table?->table_number }}
+                        —
                     @endif
                 </span>
             </div>
@@ -140,8 +142,8 @@
                     <hr>
                     <form method="POST" action="{{ route('admin.orders.refund', $order->id) }}" onsubmit="return confirm('Xác nhận ghi nhận hoàn tiền và hủy đơn đã thanh toán này?')">
                         @csrf
-                        <label class="form-label small fw-semibold text-danger">Hoàn tiền & Hủy đơn đã thanh toán</label>
-                        <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Nhập lý do hoàn tiền..." required>
+                        <label for="refundReasonInput" class="form-label small fw-semibold text-danger">Hoàn tiền & Hủy đơn đã thanh toán</label>
+                        <input type="text" id="refundReasonInput" name="reason" class="form-control form-control-sm mb-2" aria-label="Lý do hoàn tiền" placeholder="Nhập lý do hoàn tiền..." required>
                         <button type="submit" class="btn btn-sm btn-danger w-100">Xác nhận Hoàn tiền</button>
                     </form>
                 @endif

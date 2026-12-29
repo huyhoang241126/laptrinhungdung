@@ -84,23 +84,23 @@
                     <form method="POST" action="{{ route('admin.products.option-groups.store', $product->id) }}" class="row g-2 align-items-end">
                         @csrf
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold mb-1">Tên nhóm <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control form-control-sm" placeholder="VD: Chọn Size, Topping thêm" required>
+                            <label for="newGroupName" class="form-label small fw-semibold mb-1">Tên nhóm <span class="text-danger">*</span></label>
+                            <input type="text" id="newGroupName" name="name" class="form-control form-control-sm" placeholder="VD: Chọn Size, Topping thêm" required>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small fw-semibold mb-1">Kiểu chọn</label>
-                            <select name="type" class="form-select form-select-sm">
+                            <label for="newGroupType" class="form-label small fw-semibold mb-1">Kiểu chọn</label>
+                            <select id="newGroupType" name="type" class="form-select form-select-sm">
                                 <option value="single">Chọn 1 (Radio)</option>
                                 <option value="multiple">Chọn nhiều (Checkbox)</option>
                             </select>
                         </div>
                         <div class="col-md-1">
-                            <label class="form-label small fw-semibold mb-1">Min</label>
-                            <input type="number" name="min_select" class="form-control form-control-sm" value="0" min="0" max="20" required>
+                            <label for="newGroupMin" class="form-label small fw-semibold mb-1">Min</label>
+                            <input type="number" id="newGroupMin" name="min_select" class="form-control form-control-sm" value="0" min="0" max="20" required>
                         </div>
                         <div class="col-md-1">
-                            <label class="form-label small fw-semibold mb-1">Max</label>
-                            <input type="number" name="max_select" class="form-control form-control-sm" value="1" min="1" max="20" required>
+                            <label for="newGroupMax" class="form-label small fw-semibold mb-1">Max</label>
+                            <input type="number" id="newGroupMax" name="max_select" class="form-control form-control-sm" value="1" min="1" max="20" required>
                         </div>
                         <div class="col-md-3 d-flex align-items-center justify-content-between gap-2">
                             <div class="form-check mb-0">
@@ -158,23 +158,23 @@
                                 @csrf
                                 @method('PUT')
                                 <div class="col-md-4">
-                                    <label class="form-label small mb-1">Tên nhóm</label>
-                                    <input type="text" name="name" class="form-control form-control-sm" value="{{ $group->name }}" required>
+                                    <label for="editGroupName{{ $group->id }}" class="form-label small mb-1">Tên nhóm</label>
+                                    <input type="text" id="editGroupName{{ $group->id }}" name="name" class="form-control form-control-sm" value="{{ $group->name }}" required>
                                 </div>
                                 <div class="col-md-3">
-                                    <label class="form-label small mb-1">Kiểu chọn</label>
-                                    <select name="type" class="form-select form-select-sm">
+                                    <label for="editGroupType{{ $group->id }}" class="form-label small mb-1">Kiểu chọn</label>
+                                    <select id="editGroupType{{ $group->id }}" name="type" class="form-select form-select-sm">
                                         <option value="single" @selected($group->type === 'single')>Chọn 1 (Radio)</option>
                                         <option value="multiple" @selected($group->type === 'multiple')>Chọn nhiều (Checkbox)</option>
                                     </select>
                                 </div>
                                 <div class="col-md-1">
-                                    <label class="form-label small mb-1">Min</label>
-                                    <input type="number" name="min_select" class="form-control form-control-sm" value="{{ $group->min_select }}" min="0" max="20" required>
+                                    <label for="editGroupMin{{ $group->id }}" class="form-label small mb-1">Min</label>
+                                    <input type="number" id="editGroupMin{{ $group->id }}" name="min_select" class="form-control form-control-sm" value="{{ $group->min_select }}" min="0" max="20" required>
                                 </div>
                                 <div class="col-md-1">
-                                    <label class="form-label small mb-1">Max</label>
-                                    <input type="number" name="max_select" class="form-control form-control-sm" value="{{ $group->max_select }}" min="1" max="20" required>
+                                    <label for="editGroupMax{{ $group->id }}" class="form-label small mb-1">Max</label>
+                                    <input type="number" id="editGroupMax{{ $group->id }}" name="max_select" class="form-control form-control-sm" value="{{ $group->max_select }}" min="1" max="20" required>
                                 </div>
                                 <div class="col-md-3 d-flex align-items-center justify-content-between">
                                     <div class="form-check mb-0">
@@ -239,10 +239,10 @@
                                                     @csrf
                                                     @method('PUT')
                                                     <div class="col-md-5">
-                                                        <input type="text" name="name" class="form-control form-control-sm" value="{{ $opt->name }}" required>
+                                                        <input type="text" name="name" class="form-control form-control-sm" aria-label="Tên lựa chọn" value="{{ $opt->name }}" required>
                                                     </div>
                                                     <div class="col-md-3">
-                                                        <input type="number" name="extra_price" class="form-control form-control-sm" value="{{ $opt->extra_price }}" min="0" step="1000" required>
+                                                        <input type="number" name="extra_price" class="form-control form-control-sm" aria-label="Giá cộng thêm (VND)" value="{{ $opt->extra_price }}" min="0" step="1000" required>
                                                     </div>
                                                     <div class="col-md-2">
                                                         <div class="form-check mb-0">
@@ -267,10 +267,10 @@
                         <form method="POST" action="{{ route('admin.products.options.store', [$product->id, $group->id]) }}" class="row g-2 align-items-center border-top pt-2">
                             @csrf
                             <div class="col-md-5">
-                                <input type="text" name="name" class="form-control form-control-sm" placeholder="Tên lựa chọn mới (VD: Size L, Trân châu đen)" required>
+                                <input type="text" name="name" class="form-control form-control-sm" aria-label="Tên lựa chọn mới cho nhóm {{ $group->name }}" placeholder="Tên lựa chọn mới (VD: Size L, Trân châu đen)" required>
                             </div>
                             <div class="col-md-3">
-                                <input type="number" name="extra_price" class="form-control form-control-sm" value="0" min="0" step="1000" placeholder="Giá thêm (VND)" required>
+                                <input type="number" name="extra_price" class="form-control form-control-sm" aria-label="Giá thêm cho lựa chọn mới (VND)" value="0" min="0" step="1000" placeholder="Giá thêm (VND)" required>
                             </div>
                             <div class="col-md-2">
                                 <div class="form-check mb-0">
@@ -300,6 +300,61 @@
 @endsection
 
 @section('scripts')
+<script>
+    (function () {
+        const input = document.getElementById('dishImageInput');
+        const wrap = document.getElementById('dishImagePreviewWrap');
+        const img = document.getElementById('dishImagePreviewImg');
+        const label = document.getElementById('dishImagePreviewLabel');
+        if (!input || !wrap || !img) return;
+
+        const initialSrc = (wrap.getAttribute('data-initial-src') || '').trim();
+        let activeObjectUrl = null;
+
+        function revokeActiveUrl() {
+            if (activeObjectUrl) {
+                URL.revokeObjectURL(activeObjectUrl);
+                activeObjectUrl = null;
+            }
+        }
+
+        function hidePreview() {
+            img.removeAttribute('src');
+            img.classList.add('d-none');
+            wrap.classList.remove('d-flex');
+            wrap.classList.add('d-none');
+        }
+
+        function showPreview(src, text) {
+            img.setAttribute('src', src);
+            img.classList.remove('d-none');
+            wrap.classList.remove('d-none');
+            wrap.classList.add('d-flex');
+            if (label && text) {
+                label.textContent = text;
+            }
+        }
+
+        img.addEventListener('error', function () {
+            hidePreview();
+        });
+
+        input.addEventListener('change', function () {
+            revokeActiveUrl();
+            const file = input.files && input.files[0];
+            if (file) {
+                activeObjectUrl = URL.createObjectURL(file);
+                showPreview(activeObjectUrl, 'Xem trước ảnh mới');
+            } else if (initialSrc) {
+                showPreview(initialSrc, 'Ảnh hiện tại');
+            } else {
+                hidePreview();
+            }
+        });
+
+        window.addEventListener('beforeunload', revokeActiveUrl);
+    })();
+</script>
 @if(!$product->exists)
     <script src="{{ asset('js/menu-builder/suggestion-service.js') }}"></script>
     <script src="{{ asset('js/menu-builder/size-option-draft-manager.js') }}"></script>

@@ -4,17 +4,20 @@
 
 @section('styles')
 <style>
-    .table-card-clickable {
-        cursor: pointer;
+    .table-card {
         transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    .table-card-clickable:hover {
+    .table-card:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 20px rgba(44, 30, 22, 0.12);
     }
+    .table-card-clickable {
+        cursor: pointer;
+    }
     .table-card-clickable:focus-visible {
         outline: 2px solid var(--coffee-accent, #C87D55);
-        outline-offset: 2px;
+        outline-offset: -2px;
+        border-radius: calc(var(--bs-card-border-radius, 0.375rem) - 1px);
     }
 </style>
 @endsection
@@ -48,47 +51,51 @@
             $summary = $tableSummaries[$t->id] ?? ['mode' => 'empty'];
         @endphp
         <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
-            <div
-                class="card h-100 table-card-clickable {{ $t->status === 'occupied' ? 'border-danger' : 'border-success' }}"
-                data-table-id="{{ $t->id }}"
-                data-table-number="{{ $t->table_number }}"
-                data-orders-url="{{ route('admin.tables.current-orders', $t->id) }}"
-                role="button"
-                tabindex="0"
-                title="Nhấn để xem món bàn số {{ $t->table_number }} đang gọi"
-            >
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span class="fw-bold fs-6">BÀN SỐ {{ $t->table_number }}</span>
-                    @if($t->status === 'occupied')
-                        <span class="badge bg-danger">Có khách ({{ $t->capacity }} ghế)</span>
-                    @else
-                        <span class="badge bg-success">Bàn trống ({{ $t->capacity }} ghế)</span>
-                    @endif
-                </div>
-                <div class="card-body text-center d-flex flex-column align-items-center justify-content-between">
-                    <div class="p-2 bg-white border rounded-3 mb-2 qr-box" data-qr-payload="COFFEE_QR|{{ $t->qr_token }}"></div>
-
-                    <div class="mb-2 w-100">
-                        @if(($summary['mode'] ?? 'empty') === 'waiting_food')
-                            <span class="badge rounded-pill {{ !empty($summary['is_overdue']) ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-warning-subtle text-dark border border-warning-subtle' }} px-2 py-1">
-                                <i class="bi bi-clock-history me-1"></i>{{ $summary['total_items_count'] }} món · Chờ <span class="js-live-duration" data-since-iso="{{ $summary['wait_since_iso'] }}">{{ $summary['wait_label'] }}</span>
-                            </span>
-                        @elseif(($summary['mode'] ?? 'empty') === 'all_served')
-                            <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-2 py-1">
-                                <i class="bi bi-check2-circle me-1"></i>{{ $summary['total_items_count'] }} món · Đã lên đủ (Ngồi <span class="js-live-duration" data-since-iso="{{ $summary['wait_since_iso'] }}">{{ $summary['wait_label'] }}</span>)
-                            </span>
-                        @elseif(($summary['mode'] ?? 'empty') === 'occupied_no_order')
-                            <span class="badge rounded-pill bg-secondary-subtle text-secondary border px-2 py-1">
-                                Đang có khách · Chưa có món
-                            </span>
+            <div class="card h-100 table-card {{ $t->status === 'occupied' ? 'border-danger' : 'border-success' }}">
+                <div
+                    class="table-card-clickable flex-grow-1 d-flex flex-column"
+                    data-table-id="{{ $t->id }}"
+                    data-table-number="{{ $t->table_number }}"
+                    data-orders-url="{{ route('admin.tables.current-orders', $t->id) }}"
+                    role="button"
+                    tabindex="0"
+                    title="Nhấn để xem món bàn số {{ $t->table_number }} đang gọi"
+                    aria-label="Xem món bàn số {{ $t->table_number }} đang gọi"
+                >
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span class="fw-bold fs-6">BÀN SỐ {{ $t->table_number }}</span>
+                        @if($t->status === 'occupied')
+                            <span class="badge bg-danger">Có khách ({{ $t->capacity }} ghế)</span>
                         @else
-                            <div class="text-muted" style="font-size: 0.76rem;">
-                                <i class="bi bi-hand-index-thumb me-1"></i>Nhấn thẻ để xem món
-                            </div>
+                            <span class="badge bg-success">Bàn trống ({{ $t->capacity }} ghế)</span>
                         @endif
                     </div>
+                    <div class="card-body pb-2 text-center d-flex flex-column align-items-center justify-content-between">
+                        <div class="p-2 bg-white border rounded-3 mb-2 qr-box" data-qr-payload="COFFEE_QR|{{ $t->qr_token }}"></div>
 
-                    <div class="d-flex flex-wrap gap-1 justify-content-center w-100">
+                        <div class="mb-1 w-100">
+                            @if(($summary['mode'] ?? 'empty') === 'waiting_food')
+                                <span class="badge rounded-pill {{ !empty($summary['is_overdue']) ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-warning-subtle text-dark border border-warning-subtle' }} px-2 py-1">
+                                    <i class="bi bi-clock-history me-1"></i>{{ $summary['total_items_count'] }} món · Chờ <span class="js-live-duration" data-since-iso="{{ $summary['wait_since_iso'] }}">{{ $summary['wait_label'] }}</span>
+                                </span>
+                            @elseif(($summary['mode'] ?? 'empty') === 'all_served')
+                                <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                    <i class="bi bi-check2-circle me-1"></i>{{ $summary['total_items_count'] }} món · Đã lên đủ (Ngồi <span class="js-live-duration" data-since-iso="{{ $summary['wait_since_iso'] }}">{{ $summary['wait_label'] }}</span>)
+                                </span>
+                            @elseif(($summary['mode'] ?? 'empty') === 'occupied_no_order')
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary border px-2 py-1">
+                                    Đang có khách · Chưa có món
+                                </span>
+                            @else
+                                <div class="text-muted" style="font-size: 0.76rem;">
+                                    <i class="bi bi-hand-index-thumb me-1"></i>Nhấn thẻ để xem món
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-3 pb-3 pt-1 d-flex flex-wrap gap-1 justify-content-center w-100">
                         <button
                             type="button"
                             class="btn btn-sm {{ ($summary['mode'] ?? 'empty') === 'waiting_food' ? 'btn-primary' : 'btn-outline-primary' }} js-open-table-orders"
@@ -123,10 +130,9 @@
                             <form method="POST" action="{{ route('admin.tables.destroy', $t->id) }}" onsubmit="return confirm('Xóa Bàn số {{ $t->table_number }}?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Xóa Bàn số {{ $t->table_number }}"><i class="bi bi-trash"></i></button>
                             </form>
                         @endif
-                    </div>
                 </div>
             </div>
         </div>
@@ -142,12 +148,12 @@
                     <form method="POST" action="{{ route('admin.tables.store') }}" class="row g-2">
                         @csrf
                         <div class="col-6">
-                            <label class="form-label small fw-semibold">Số bàn</label>
-                            <input type="number" name="table_number" class="form-control" min="1" placeholder="11" required>
+                            <label for="newTableNumber" class="form-label small fw-semibold">Số bàn</label>
+                            <input type="number" id="newTableNumber" name="table_number" class="form-control" min="1" placeholder="11" required>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-semibold">Sức chứa</label>
-                            <input type="number" name="capacity" class="form-control" min="1" value="4" required>
+                            <label for="newTableCapacity" class="form-label small fw-semibold">Sức chứa</label>
+                            <input type="number" id="newTableCapacity" name="capacity" class="form-control" min="1" value="4" required>
                         </div>
                         <div class="col-12 mt-2">
                             <button type="submit" class="btn btn-coffee w-100">Thêm bàn & Tự sinh QR</button>
@@ -165,23 +171,23 @@
                 <form method="POST" action="{{ route('admin.tables.reservations.store') }}" class="row g-2">
                     @csrf
                     <div class="col-md-3">
-                        <input type="text" name="customer_name" class="form-control form-control-sm" placeholder="Tên khách đặt" required>
+                        <input type="text" name="customer_name" class="form-control form-control-sm" aria-label="Tên khách đặt" placeholder="Tên khách đặt" required>
                     </div>
                     <div class="col-md-3">
-                        <input type="text" name="customer_phone" class="form-control form-control-sm" placeholder="Số điện thoại" required>
+                        <input type="text" name="customer_phone" class="form-control form-control-sm" aria-label="Số điện thoại khách đặt" placeholder="Số điện thoại" required>
                     </div>
                     <div class="col-md-2">
-                        <input type="number" name="guest_count" class="form-control form-control-sm" min="1" value="2" required>
+                        <input type="number" name="guest_count" class="form-control form-control-sm" aria-label="Số lượng khách" min="1" value="2" required>
                     </div>
                     <div class="col-md-2">
-                        <select name="table_id" class="form-select form-select-sm" required>
+                        <select name="table_id" class="form-select form-select-sm" aria-label="Chọn bàn đặt trước" required>
                             @foreach($tables as $t)
                                 <option value="{{ $t->id }}">Bàn {{ $t->table_number }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <input type="datetime-local" name="reservation_time" class="form-control form-control-sm" value="{{ now()->addHour()->format('Y-m-d\TH:i') }}" required>
+                        <input type="datetime-local" name="reservation_time" class="form-control form-control-sm" aria-label="Thời gian đặt bàn" value="{{ now()->addHour()->format('Y-m-d\TH:i') }}" required>
                     </div>
                     <div class="col-12">
                         <button type="submit" class="btn btn-sm btn-dark">Lưu lịch đặt bàn</button>
@@ -341,6 +347,13 @@
 
         const tableModal = bootstrap.Modal.getOrCreateInstance(modalEl);
         let activeOrdersUrl = '';
+
+        // Blur phần tử đang focus bên trong modal khi đóng để tránh cảnh báo aria-hidden
+        modalEl.addEventListener('hide.bs.modal', function () {
+            if (document.activeElement && modalEl.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+        });
 
         function renderSummaryBanner(data) {
             const summary = data.summary || {};
